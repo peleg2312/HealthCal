@@ -1,74 +1,102 @@
 // Renders the app icon set from one SVG mark.
 //
-//   node scripts/dev/make-icons.cjs                     writes assets/images/*.png
+//   node scripts/dev/make-icons.cjs                     writes assets/images/*.png and public/'s icons
 //   node scripts/dev/make-icons.cjs --sheet=out.png     also writes a sheet of the icon at 180, 120, 60 and 29 px
 //                                   [--old=dir]         ...next to the icon.png found in that folder (the previous one)
 //
-// The mark is the app's own cup, the Pour tumbler: straight sides and a round base, open at the
-// top with no lip or flange (a flange is what makes a cup read as a lab beaker), a flat fill and
-// the level line on it. The part above the fill is left as the tile shows through, so the cup
-// reads as having room left, exactly as `vesselEmpty` does in the app. Flat colour only.
+// The mark is "Paper cup", the app's own cup, the Pour tumbler: straight sides and a round base,
+// open at the top with no lip or flange (a flange is what makes a cup read as a lab beaker), a
+// raspberry pour and the level line on it, in filled shapes (thin outlines lose detail when
+// small). The part above the fill is left as the tile shows through, so the cup reads as having
+// room left, exactly as `vesselEmpty` does in the app. Flat colour only.
 //
-// Colours are the Blossom lead look: a raspberry tile (app.json's adaptive-icon background and
-// notification colour), a champagne glass and level line, the tickle-pink fill.
+// Colours: oat paper and ink, the app's Light look, with the raspberry cup of Blossom, Butter and
+// Raspberry night; on a dark ground (the dark splash) the walls and line are cream and the pour a
+// lighter raspberry. app.json's adaptive-icon backgroundColor is covered by the background image.
 /* global __dirname */
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const OUT = path.join(__dirname, '..', '..', 'assets', 'images');
+const PUBLIC = path.join(__dirname, '..', '..', 'public');
 const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 
 const C = {
-  raspberry: '#C43670',
-  pink: '#F283AF',
-  champagne: '#FBF4EB',
-  aubergine: '#3B1427',
-  // The dark splash sits on the dark theme's bg (#121110) and uses that theme's cream line and persimmon fill.
-  cream: '#F6EEE3',
-  persimmon: '#FF9466',
+  oat: '#F7EFE3',
+  ink: '#1F1A17',
+  raspberry: '#D2386C',
+  // On a dark ground: cream walls and line, a lighter raspberry pour.
+  cream: '#F7EFE3',
+  raspberryLight: '#E0517F',
 };
 
-// The cup on a 1024 canvas, centred: 560 wide, 656 tall, a 176 px base radius, a 68 px line.
-// It is stockier than the app's hero vessel so that it reads as a drinking glass at 29 px, where
-// tall walls above the fill start to look like a letter. `level` is the y of the level line; the
-// fill runs from it to the base (62% full, so the room left above it still shows).
-const CUP = { x0: 232, x1: 792, top: 167, bottom: 823, r: 176, w: 68, level: 413 };
+// The cup on a 1024 canvas: 560 wide, 600 tall (y 230 to 830), a 200 px outer base radius,
+// 60 px walls, the level line 44 px tall with its top at y 434.8, the pour under it (about 60%
+// full, so the room left above it still shows). `scale` shrinks it about its own centre.
+const CUP = { x0: 232, x1: 792, top: 230, bottom: 830, r: 200, wall: 60, line: 44, level: 434.8 };
+const CENTRE = { x: 512, y: (CUP.top + CUP.bottom) / 2 };
 
-function cup({ edge, line, fill, w = CUP.w }) {
-  const { x0, x1, top, bottom, r, level } = CUP;
-  const open = `M ${x0} ${top} V ${bottom - r} A ${r} ${r} 0 0 0 ${x0 + r} ${bottom} H ${x1 - r} A ${r} ${r} 0 0 0 ${x1} ${bottom - r} V ${top}`;
-  return `
-  <defs><clipPath id="in"><path d="${open} Z"/></clipPath></defs>
-  <g clip-path="url(#in)"><rect x="0" y="${level}" width="1024" height="1024" fill="${fill}"/></g>
-  <rect x="${x0}" y="${level - w / 2}" width="${x1 - x0}" height="${w}" fill="${line}"/>
-  <path d="${open}" fill="none" stroke="${edge}" stroke-width="${w}"/>`;
+function cupPaths(scale = 1, dy = 0) {
+  const k = (v, c) => c + (v - c) * scale;
+  const X = (v) => k(v, CENTRE.x);
+  const Y = (v) => k(v, CENTRE.y) + dy;
+  const { x0, x1, top, bottom, r, wall, line, level } = CUP;
+  const R = r * scale;
+  const ri = (r - wall) * scale;
+  const inner = (from) =>
+    `M${X(x0 + wall)},${from} V${Y(bottom - r)} A${ri},${ri} 0 0 0 ${X(x0 + r)},${Y(bottom - wall)} H${X(x1 - r)} A${ri},${ri} 0 0 0 ${X(x1 - wall)},${Y(bottom - r)} V${from} Z`;
+  // The walls and base as one shape, open at the top: down the outside, round the base, up, then back down the
+  // inside and round again (no seam across the opening).
+  const walls =
+    `M${X(x0)},${Y(top)} V${Y(bottom - r)} A${R},${R} 0 0 0 ${X(x0 + r)},${Y(bottom)} H${X(x1 - r)} A${R},${R} 0 0 0 ${X(x1)},${Y(bottom - r)} V${Y(top)} ` +
+    `H${X(x1 - wall)} V${Y(bottom - r)} A${ri},${ri} 0 0 1 ${X(x1 - r)},${Y(bottom - wall)} H${X(x0 + r)} A${ri},${ri} 0 0 1 ${X(x0 + wall)},${Y(bottom - r)} V${Y(top)} Z`;
+  return {
+    // The walls and base as one ring: the outer shape less the inside (open at the top).
+    walls,
+    pour: inner(Y(level + line / 2)),
+    line: { x: X(x0 + wall), y: Y(level), w: (x1 - x0 - 2 * wall) * scale, h: line * scale },
+  };
 }
 
-const svg = (inner, { bg, scale = 1, radius = 0 } = {}) => `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="100%" height="100%">
+function cup({ edge, line, fill, fillOpacity = 1, scale = 1, dy = 0 }) {
+  const p = cupPaths(scale, dy);
+  return `
+  <path d="${p.walls}" fill="${edge}"/>
+  <path d="${p.pour}" fill="${fill}" fill-opacity="${fillOpacity}"/>
+  <rect x="${p.line.x}" y="${p.line.y}" width="${p.line.w}" height="${p.line.h}" fill="${line}"/>`;
+}
+
+const svg = (inner, { bg, radius = 0, size = 1024 } = {}) => `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="${size}" height="${size}">
   ${bg ? `<rect width="1024" height="1024" rx="${radius}" fill="${bg}"/>` : ''}
-  <g transform="translate(512 512) scale(${scale}) translate(-512 -512)">${inner}</g>
+  ${inner}
 </svg>`;
 
-const brand = (w) => cup({ edge: C.champagne, line: C.champagne, fill: C.pink, w });
-const white = cup({ edge: '#FFFFFF', line: '#FFFFFF', fill: '#FFFFFF' });
+// Raised by half the space the cup leaves under it, so the tile looks centred.
+const LIFT = -18;
+const paper = (o = {}) => cup({ edge: C.ink, line: C.ink, fill: C.raspberry, dy: LIFT, ...o });
+const night = (o = {}) => cup({ edge: C.cream, line: C.cream, fill: C.raspberryLight, dy: LIFT, ...o });
+// Android's adaptive layers: at 0.74 the whole cup, corners included (303 px from the centre at most), sits inside the 66 dp safe circle
+// (the inner 66 of 108 dp: radius 313 px on 1024) and stands about 45% of the canvas, as Android asks.
+const ADAPTIVE = 0.74;
 
 const files = [
-  { name: 'icon.png', size: 1024, html: svg(brand(), { bg: C.raspberry }) },
-  // Adaptive icons are masked to a circle or squircle. At 0.62 the whole cup, corners included,
-  // sits inside the 66 dp safe circle and stands about 63% of the visible height.
-  { name: 'android-icon-foreground.png', size: 1024, html: svg(brand(), { scale: 0.62 }), transparent: true },
-  { name: 'android-icon-background.png', size: 1024, html: svg('', { bg: C.raspberry }) },
-  // Themed icons are tinted by the launcher: the glass, the level line and a solid fill below it.
-  { name: 'android-icon-monochrome.png', size: 1024, html: svg(white, { scale: 0.62 }), transparent: true },
-  // Small sizes need heavier lines to stay crisp; the tile gets round corners in a browser tab.
-  { name: 'favicon.png', size: 96, html: svg(brand(84), { bg: C.raspberry, radius: 220, scale: 1.06 }), transparent: true },
-  // The splash draws the cup alone on app.json's background, 96 dp wide. On the oat paper it is
-  // the Blossom cup (raspberry line, pink fill); on the dark background the dark theme's cup.
-  // At 0.7 the cup also fits the circle Android 12 and later crop a splash icon to (two thirds of the image).
-  { name: 'splash-icon.png', size: 512, html: svg(cup({ edge: C.raspberry, line: C.raspberry, fill: C.pink }), { scale: 0.7 }), transparent: true },
-  { name: 'splash-icon-dark.png', size: 512, html: svg(cup({ edge: C.cream, line: C.cream, fill: C.persimmon }), { scale: 0.7 }), transparent: true },
+  { name: 'icon.png', size: 1024, html: svg(paper(), { bg: C.oat }) },
+  { name: 'android-icon-foreground.png', size: 1024, html: svg(paper({ scale: ADAPTIVE })), transparent: true },
+  { name: 'android-icon-background.png', size: 1024, html: svg('', { bg: C.oat }) },
+  // Themed icons are tinted by the launcher from the alpha: walls and line whole, the pour at 45%, so "poured" survives.
+  { name: 'android-icon-monochrome.png', size: 1024, html: svg(cup({ edge: '#FFFFFF', line: '#FFFFFF', fill: '#FFFFFF', fillOpacity: 0.45, scale: ADAPTIVE, dy: LIFT })), transparent: true },
+  // The browser tab: the tile with round corners.
+  { name: 'favicon.png', size: 96, html: svg(paper({ scale: 1.08 }), { bg: C.oat, radius: 220, size: 96 }), transparent: true },
+  // The splash draws the cup alone on app.json's background (#F4EEE5 light, #121110 dark), 96 dp wide.
+  // At 0.74 it also fits the circle Android 12 and later crop a splash icon to (two thirds of the image).
+  { name: 'splash-icon.png', size: 512, html: svg(paper({ scale: ADAPTIVE }), { size: 512 }), transparent: true },
+  { name: 'splash-icon-dark.png', size: 512, html: svg(night({ scale: ADAPTIVE }), { size: 512 }), transparent: true },
+  // The web app's home-screen icons (public/): square tiles the system rounds.
+  { name: 'apple-touch-icon.png', dir: PUBLIC, size: 180, html: svg(paper(), { bg: C.oat, size: 180 }) },
+  { name: 'icon-192.png', dir: PUBLIC, size: 192, html: svg(paper(), { bg: C.oat, size: 192 }) },
+  { name: 'icon-512.png', dir: PUBLIC, size: 512, html: svg(paper(), { bg: C.oat, size: 512 }) },
 ];
 
 async function sheet(browser, out, oldDir) {
@@ -91,7 +119,7 @@ async function sheet(browser, out, oldDir) {
       <div style="position:absolute;left:-24px;top:-24px;width:144px;height:144px;background:${tint};-webkit-mask:url(${data(path.join(OUT, 'android-icon-monochrome.png'))}) center/contain no-repeat"></div></div>
       <div style="font:11px system-ui;margin-top:6px;opacity:.6">${label}</div></div>`;
   const adaptive = (label, r) => `
-    <div style="text-align:center"><div style="width:96px;height:96px;border-radius:${r};background:${C.raspberry};overflow:hidden;position:relative">
+    <div style="text-align:center"><div style="width:96px;height:96px;border-radius:${r};background:${C.oat};overflow:hidden;position:relative">
       <img src="${data(path.join(OUT, 'android-icon-foreground.png'))}" style="position:absolute;left:-24px;top:-24px;width:144px;height:144px"/></div>
       <div style="font:11px system-ui;margin-top:6px;opacity:.6">${label}</div></div>`;
   const page = await browser.newPage({ viewport: { width: 980, height: 600 }, deviceScaleFactor: 2 });
@@ -102,7 +130,7 @@ async function sheet(browser, out, oldDir) {
       ${mono('#D7E3FF', '#001A41', 'Themed, light')}${mono('#2B3A55', '#D7E3FF', 'Themed, dark')}
       <div style="text-align:center"><img src="${data(path.join(OUT, 'favicon.png'))}" width="32" height="32" style="display:block;margin:0 auto"/><div style="font:11px system-ui;margin-top:6px;opacity:.6">Favicon 32</div></div>
       <div style="text-align:center"><img src="${data(path.join(OUT, 'favicon.png'))}" width="16" height="16" style="display:block;margin:0 auto"/><div style="font:11px system-ui;margin-top:6px;opacity:.6">16</div></div>
-      ${splash('splash-icon.png', '#F4EEE5', '#211913', 'Splash, light')}${splash('splash-icon-dark.png', '#121110', '#F6EEE3', 'Splash, dark')}
+      ${splash('splash-icon.png', '#F4EEE5', '#211913', 'Splash, light')}${splash('splash-icon-dark.png', '#121110', '#F7EFE3', 'Splash, dark')}
     </div></body></html>`);
   await page.waitForTimeout(200);
   await page.screenshot({ path: out, fullPage: true });
@@ -115,7 +143,7 @@ async function sheet(browser, out, oldDir) {
   for (const f of files) {
     const page = await browser.newPage({ viewport: { width: f.size, height: f.size }, deviceScaleFactor: 1 });
     await page.setContent(`<html><body style="margin:0;background:transparent">${f.html}</body></html>`);
-    await page.screenshot({ path: path.join(OUT, f.name), omitBackground: !!f.transparent });
+    await page.screenshot({ path: path.join(f.dir || OUT, f.name), omitBackground: !!f.transparent });
     await page.close();
     console.log('wrote', f.name);
   }

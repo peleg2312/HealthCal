@@ -214,7 +214,7 @@ export default function RootLayout() {
   const hydration = useHydration((h) => h.status);
   const hydrated = hydration === 'ready';
   const theme = useStore((s) => s.settings.theme);
-  // A newer look (Butter, Honey, Java) beside the stored preference; it applies while theme holds its fallback.
+  // A newer look (Butter, Honey, Java, Raspberry night) beside the stored preference; it applies while theme holds its fallback.
   const look = useStore((s) => s.settings.look);
   // Until setup is finished nobody has picked a look, so the app shows its lead one.
   const firstRun = useStore((s) => !s.profile?.onboardedAt);

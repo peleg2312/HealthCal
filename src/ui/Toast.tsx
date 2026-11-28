@@ -5,6 +5,7 @@ import { create } from 'zustand';
 
 import { withoutMarks } from '@/lib/bidi';
 import { spokenUnits } from '@/lib/spokenUnits';
+import { contrast } from '@/theme/contrast';
 import { cup, isReducedMotion, MAX_CONTENT_WIDTH, motion, useLargeText, useTheme, type ThemeColors } from '@/theme';
 
 import { figure } from './decorative';
@@ -21,7 +22,7 @@ export interface ToastOptions {
   /**
    * Colour of the toast's level line: the data colour of what was logged. A theme colour name
    * ('water', 'calories', 'exercise': usable from code outside React, which has no palette) or a
-   * colour value (`colors.water`). Defaults to the primary.
+   * colour value (`colors.water`). Defaults to the primary, or the calorie bar colour where the primary is under 3:1 on the toast (Dark's cream primary).
    */
   tint?: keyof ThemeColors | (string & {});
   /**
@@ -669,7 +670,7 @@ export function ToastHost({ placement = 'screen', sheet }: { placement?: 'screen
         {/* The level line: what was logged, in its own colour. */}
         <View
           pointerEvents="none"
-          style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 3, borderTopLeftRadius: radius.shoulder, borderTopRightRadius: radius.shoulder, backgroundColor: tint ? ((colors as unknown as Record<string, string>)[tint] ?? tint) : colors.primary }}
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 3, borderTopLeftRadius: radius.shoulder, borderTopRightRadius: radius.shoulder, backgroundColor: tint ? ((colors as unknown as Record<string, string>)[tint] ?? tint) : contrast(colors.primary, colors.text) >= 3 ? colors.primary : colors.caloriesBar }}
         />
         <View
           pointerEvents="none"

@@ -1,14 +1,14 @@
 /**
  * The person's bubble in the coach's chat is `primarySoft` drawn over the page (`bg`) with `text` ink
- * (spec r14, section 3.2): 4.5:1 or more in all six palettes, read as src/theme/contrast.test.ts reads
+ * (spec r14, section 3.2): 4.5:1 or more in all seven palettes, read as src/theme/contrast.test.ts reads
  * them. Also the send cup's two states and the idea row's add cup, which sit on the page and a card.
  */
 import { describe, expect, it } from 'vitest';
 
 import { contrast, over } from '@/theme/contrast';
-import { blossomColors, butterColors, darkColors, honeyColors, javaColors, lightColors } from '@/theme/tokens';
+import { blossomColors, butterColors, darkColors, honeyColors, javaColors, lightColors, raspberryColors } from '@/theme/tokens';
 
-const PALETTES = { dark: darkColors, light: lightColors, blossom: blossomColors, butter: butterColors, honey: honeyColors, java: javaColors } as const;
+const PALETTES = { dark: darkColors, light: lightColors, blossom: blossomColors, butter: butterColors, honey: honeyColors, java: javaColors, raspberry: raspberryColors } as const;
 
 describe('the question bubble', () => {
   for (const [name, c] of Object.entries(PALETTES)) {

@@ -24,7 +24,7 @@ export interface ThemeColors {
   textSecondary: string;
   /** Only on bg or surface: it is just under 4.5:1 on surfaceAlt in light and Blossom. */
   textTertiary: string;
-  /** Brand accent (persimmon, raspberry in Blossom) and the text colour that sits on top of it. As text, `primary` is 4.5:1 on surface only. */
+  /** Brand accent (persimmon in Light, raspberry in Blossom, the cream ink in Dark) and the text colour that sits on top of it. As text, `primary` is 4.5:1 on surface only. */
   primary: string;
   onPrimary: string;
   primarySoft: string;
@@ -33,7 +33,7 @@ export interface ThemeColors {
   /**
    * The ink of a borderless control: a ghost button's label and its icon. Its own colour, at least 15 apart
    * (CIEDE2000) from `caloriesInk` in every look, so a control is never drawn in the colour of a calorie figure
-   * (in Dark the accent and the calorie ink are one persimmon). 4.5:1 on bg, bgElevated, surface and surfaceAlt.
+   * 4.5:1 on bg, bgElevated, surface and surfaceAlt.
    */
   actionInk: string;
   /** Semantic data colours, identical meaning in every theme. Fills and key marks only, never text. */
@@ -133,7 +133,7 @@ export interface ThemeColors {
    * "Continue with Google" only (src/features/auth/GoogleButton.tsx). Google's sign-in button rules fix
    * its colours, so these three are Google's own values, the one sanctioned exception to the palette:
    * its Light button (white fill, #747775 edge, #1F1F1F label) on the light papers and its Dark button
-   * (#131314 fill, #8E918F edge, #E3E3E3 label) on Dark and Java. Never use them for anything else.
+   * (#131314 fill, #8E918F edge, #E3E3E3 label) on Dark, Java and Raspberry night. Never use them for anything else.
    */
   googleFill: string;
   googleEdge: string;
@@ -144,7 +144,14 @@ export interface ThemeColors {
 const GOOGLE_LIGHT = { googleFill: '#FFFFFF', googleEdge: '#747775', googleText: '#1F1F1F' } as const;
 const GOOGLE_DARK = { googleFill: '#131314', googleEdge: '#8E918F', googleText: '#E3E3E3' } as const;
 
-/** Dark: warm black, not chocolate. The surfaces are neutral; the warmth lives in the cream text and the persimmon accent. */
+/**
+ * Dark: warm black, not chocolate. The surfaces are neutral; the warmth lives in the cream text and the
+ * calorie cup, a calm persimmon (desaturated and a step darker than it was, so a 124 px cup and a wall of
+ * bars do not glare on the near-black). The brand is not the calorie colour: the primary (the + button,
+ * primary buttons, the coach cup's tint) is the cream ink with dark words on it, as Butter's is an ink, and a
+ * borderless control is a pale blue-grey, so "press here" never reads as a calorie figure. The over mark is a
+ * golden amber, as far from the persimmon fill as an amber can be (contrast.test.ts, "dark, the over mark").
+ */
 export const darkColors: ThemeColors = {
   bg: '#121110',
   bgElevated: '#1A1918',
@@ -156,25 +163,27 @@ export const darkColors: ThemeColors = {
   text: '#F6EEE3',
   textSecondary: '#C9BCAC',
   textTertiary: '#A09282',
-  primary: '#FF9466',
-  onPrimary: '#1F120A',
-  primarySoft: '#FF946624',
-  primaryInk: '#FF9466',
-  // A pale rose-peach: the persimmon is also the calorie ink here, so a control needs a colour of its own (16 apart).
-  actionInk: '#F0BAB4',
-  calories: '#FF9466',
+  // The cream ink as the brand: the + is a cream cup with dark words, quiet beside the data.
+  primary: '#F6EEE3',
+  onPrimary: '#1A1612',
+  primarySoft: '#F6EEE32E',
+  primaryInk: '#F6EEE3',
+  // A pale blue-grey: no orange, so a link or a ghost button is never taken for a calorie figure.
+  actionInk: '#B9CBE6',
+  // A calm persimmon: 3.6:1 as a bar at 70% on the card, without the glare of the old #FF9466.
+  calories: '#E08167',
   protein: '#F28BB8',
-  carbs: '#C9D45A',
+  carbs: '#B3D16A',
   fat: '#B8946E',
   water: '#6FB4F7',
   exercise: '#4FCDA3',
   sleep: '#B9A3F5',
   weight: '#B7C3C6',
   success: '#F6EEE3',
-  // A clear amber, yellower than the persimmon calorie fill it sits on (27.8 apart, CIEDE2000; it was
-  // 22.4 at #F5B83D and read as the same orange on a bar), and still 18 from the carbs' yellow-green.
-  warning: '#FFC400',
-  warningInk: '#FFC400',
+  // A golden amber, about 38 apart from the persimmon fill (CIEDE2000) and 33 as bars: the furthest an amber
+  // gets from an orange (it was 27.8 at #FFC400). Carbs moved a step greener to stay 15 from it.
+  warning: '#FFDD33',
+  warningInk: '#FFDD33',
   danger: '#FA5863',
   overlay: '#070606B8',
   track: '#2A2927',
@@ -186,17 +195,19 @@ export const darkColors: ThemeColors = {
   vesselEdge: '#75706A',
   fieldEdge: '#726D67',
   cameraInk: '#FFFFFF',
-  caloriesInk: '#FF9466',
-  caloriesBar: '#FF9466',
+  // Calorie figures: a softer apricot than the fill, 4.5:1 and more on every surface.
+  caloriesInk: '#EC9479',
+  caloriesBar: '#E08167',
   dashEdge: '#726D67',
   heroStart: '#1F1E1C',
   heroEnd: '#1F1E1C',
-  ringEnd: '#FF9466',
-  // The drink layers: pastels like the data fills, all well off the cream line.
+  ringEnd: '#E08167',
+  // The drink layers: pastels like the data fills, all well off the cream line; juice a red-pink and coffee a
+  // deeper brown, so neither is taken for the persimmon cup.
   drinkTea: '#A8C47A',
-  drinkCoffee: '#B88A6A',
+  drinkCoffee: '#A5805A',
   drinkMilk: '#A39E99',
-  drinkJuice: '#FF6B6B',
+  drinkJuice: '#FF5E7E',
   drinkSports: '#A58AE6',
   drinkOther: '#E0AECF',
   avatar1: '#4E2D33',
@@ -534,6 +545,79 @@ export const javaColors: ThemeColors = {
   ...GOOGLE_DARK,
 };
 
+/**
+ * Raspberry night: the warm ink ground of the app icon's dark variant, cream ink and level line, and a
+ * raspberry cup, the same family as Blossom's and Butter's raspberry, so the brand has one cup colour
+ * across the looks and the icon. The primary is a light raspberry-rose with dark words; a borderless
+ * control is butter, warm and never a calorie figure. Held to the full rule like Java: every data fill
+ * and the amber sit between luminance 0.17 and 0.25, so the cream line is 3:1 on each and each is 3:1
+ * on the card (and 3.5:1 as a bar, drawn solid: chartFillOpacity.raspberry is 1). Protein is a violet
+ * and sleep a periwinkle, so neither is taken for the raspberry cup; the over mark is an ochre amber,
+ * about 45 apart from it (CIEDE2000).
+ */
+export const raspberryColors: ThemeColors = {
+  bg: '#151211',
+  bgElevated: '#1C1817',
+  surface: '#211D1C',
+  surfaceAlt: '#2C2625',
+  surfacePressed: '#382F2E',
+  border: '#382F2E',
+  borderStrong: '#5A4F4C',
+  text: '#F7EFE3',
+  textSecondary: '#CDC0B4',
+  textTertiary: '#A5978C',
+  primary: '#F27BA0',
+  onPrimary: '#22101A',
+  primarySoft: '#F27BA024',
+  primaryInk: '#F27BA0',
+  actionInk: '#EED9A0',
+  calories: '#E24E87',
+  protein: '#A766BE',
+  carbs: '#638B33',
+  fat: '#997964',
+  water: '#4584BE',
+  exercise: '#348E7A',
+  sleep: '#7777CC',
+  weight: '#7C8086',
+  success: '#F7EFE3',
+  warning: '#B67800',
+  warningInk: '#FFC53D',
+  danger: '#FF6A4D',
+  overlay: '#070606B8',
+  track: '#2D2827',
+  vesselEmpty: '#211D1C',
+  tabBar: '#1C1817',
+  shadow: '#000000',
+  rim: '#F7EFE3',
+  headroom: '#348E7A',
+  vesselEdge: '#7A716D',
+  fieldEdge: '#776E6A',
+  cameraInk: '#FFFFFF',
+  caloriesInk: '#F78DAE',
+  caloriesBar: '#E24E87',
+  dashEdge: '#776E6A',
+  heroStart: '#211D1C',
+  heroEnd: '#211D1C',
+  ringEnd: '#E24E87',
+  // The drink layers: in the band where the cream line is 3:1 on each and each is 3:1 on the card.
+  drinkTea: '#6E8B3D',
+  drinkCoffee: '#95695B',
+  drinkMilk: '#88857C',
+  drinkJuice: '#D9541E',
+  drinkSports: '#8A63C9',
+  drinkOther: '#5F8A8B',
+  avatar1: '#4E2D3A',
+  avatar2: '#4C3A24',
+  avatar3: '#2E4430',
+  avatar4: '#283C52',
+  avatar5: '#3D3154',
+  avatar6: '#47462A',
+  avatarInk: '#F7EFE3',
+  qrInk: '#151211',
+  qrPaper: '#F7EFE3',
+  ...GOOGLE_DARK,
+};
+
 /** Every palette by theme name. Look one up with `paletteFor(name)`. */
 export const PALETTES: Record<ThemeName, ThemeColors> = {
   dark: darkColors,
@@ -542,10 +626,11 @@ export const PALETTES: Record<ThemeName, ThemeColors> = {
   butter: butterColors,
   honey: honeyColors,
   java: javaColors,
+  raspberry: raspberryColors,
 };
 
 /** Palettes with a dark background: the status bar, the keyboard and the like follow this. */
-export const THEME_IS_DARK: Record<ThemeName, boolean> = { dark: true, light: false, blossom: false, butter: false, honey: false, java: true };
+export const THEME_IS_DARK: Record<ThemeName, boolean> = { dark: true, light: false, blossom: false, butter: false, honey: false, java: true, raspberry: true };
 
 /** The palette for a theme name; Light for a name this version does not know, so a screen always has colours. */
 export function paletteFor(name: ThemeName): ThemeColors {
@@ -561,9 +646,10 @@ export function isDarkTheme(name: ThemeName): boolean {
  * Opacity of a bar-chart cup's fill (the solid rim sits on top), read as `useTheme().chartFill`.
  * 42% is a clean tint on the light papers. On the dark surface 42% turns every data colour
  * brown, so dark uses 70%: the bar keeps its colour and the cream rim still reads on top of it.
- * Butter and Honey are light papers (42%); Java is a dark one with its own value (up to 1).
+ * Butter and Honey are light papers (42%); Java and Raspberry night are dark ones drawn solid (1), their fills
+ * already mid tones that hold the level line.
  */
-export const chartFillOpacity: Record<ThemeName, number> = { dark: 0.7, light: 0.42, blossom: 0.42, butter: 0.42, honey: 0.42, java: 1 };
+export const chartFillOpacity: Record<ThemeName, number> = { dark: 0.7, light: 0.42, blossom: 0.42, butter: 0.42, honey: 0.42, java: 1, raspberry: 1 };
 
 /**
  * A six-digit hex colour at an opacity, as '#RRGGBBAA'. For a tint that matches the bar charts

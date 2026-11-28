@@ -653,12 +653,12 @@ function applyValues(state, values, { put, weightKg, baselineTdee }) {
 
 /**
  * The themes a seed can be asked for. The four preferences go into `settings.theme`; a newer look
- * ('butter', 'honey', 'java') is written as the app writes it (src/theme/resolve.ts,
+ * ('butter', 'honey', 'java', 'raspberry') is written as the app writes it (src/theme/resolve.ts,
  * `themeChoicePatch`): `settings.look` with its fallback in `settings.theme`, so an older build
  * shown the same seed draws Light or Dark.
  */
-export const SEED_THEMES = ['system', 'light', 'dark', 'blossom', 'butter', 'honey', 'java'];
-const LOOK_FALLBACK = { butter: 'light', honey: 'light', java: 'dark' };
+export const SEED_THEMES = ['system', 'light', 'dark', 'blossom', 'butter', 'honey', 'java', 'raspberry'];
+const LOOK_FALLBACK = { butter: 'light', honey: 'light', java: 'dark', raspberry: 'dark' };
 
 /** The `settings` fields for a theme name: `{ theme }`, or `{ theme: fallback, look }` for a newer look. */
 export function themeSettings(theme) {
@@ -668,11 +668,11 @@ export function themeSettings(theme) {
 
 /** True for a theme with a dark page (the browser's colour scheme in the scripts follows it). */
 export function seedThemeIsDark(theme) {
-  return theme === 'dark' || theme === 'java';
+  return theme === 'dark' || theme === 'java' || theme === 'raspberry';
 }
 
 /**
- * @param {{ days?: number, empty?: boolean, theme?: 'system'|'light'|'dark'|'blossom'|'butter'|'honey'|'java', onboarded?: boolean, units?: 'metric'|'imperial', store?: boolean, stress?: boolean,
+ * @param {{ days?: number, empty?: boolean, theme?: 'system'|'light'|'dark'|'blossom'|'butter'|'honey'|'java'|'raspberry', onboarded?: boolean, units?: 'metric'|'imperial', store?: boolean, stress?: boolean,
  *   values?: { eaten?: number, protein?: number, exercise?: number, water?: number, weekMinutes?: number, fasting?: number, eatBack?: number, spread?: number, load?: 'steady' | 'lighter' | 'more' | 'jump' | 'hike' | 'daily' | 'new', lastNight?: number, weighInGap?: number, onboardedToday?: boolean, name?: string, drinks?: number, diaryDrink?: number, diaryWater?: number, oldBourekas?: number, favoriteMeal?: number, savedEstimate?: number } }} opts
  */
 export function buildSeed(opts = {}) {

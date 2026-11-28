@@ -1,10 +1,10 @@
 /**
  * The contrast rules of the project guide, as a test. Every pair the guide
- * promises is computed for all six palettes, so a palette change that
+ * promises is computed for all seven palettes, so a palette change that
  * breaks one fails here instead of in a review. The three original palettes
- * (dark, light, Blossom) keep their two recorded exceptions; the three added
- * from the owner's five-colour palette (Butter, Honey, Java) are held to the
- * full rule with none (the last block).
+ * (dark, light, Blossom) keep their two recorded exceptions; the four added
+ * beside them (Butter, Honey and Java from the owner's five-colour palette, and
+ * Raspberry night) are held to the full rule with none (the last block).
  *
  * WCAG ratios: 4.5:1 for text, 3:1 for large numbers and for the lines and
  * outlines that carry meaning (the level line, the cup's outline, a fill on
@@ -26,16 +26,17 @@ import {
   javaColors,
   lightColors,
   paletteFor,
+  raspberryColors,
   PALETTES as THEME_PALETTES,
   THEME_IS_DARK,
   type ThemeColors,
 } from './tokens';
 
-const PALETTES = { dark: darkColors, light: lightColors, blossom: blossomColors, butter: butterColors, honey: honeyColors, java: javaColors } as const;
+const PALETTES = { dark: darkColors, light: lightColors, blossom: blossomColors, butter: butterColors, honey: honeyColors, java: javaColors, raspberry: raspberryColors } as const;
 type Name = keyof typeof PALETTES;
 const NAMES = Object.keys(PALETTES) as Name[];
-/** The palettes made from the owner's five colours: the guide's full rule, no exception. */
-const STRICT = ['butter', 'honey', 'java'] as const satisfies readonly Name[];
+/** The palettes added beside the first three (the owner's five colours, and Raspberry night): the guide's full rule, no exception. */
+const STRICT = ['butter', 'honey', 'java', 'raspberry'] as const satisfies readonly Name[];
 
 /**
  * Checks parked for the colour designer while Honey and Java had their first values (the lead's
@@ -309,8 +310,8 @@ describe('the palettes by name', () => {
     }
   });
 
-  it('marks the dark-background palettes as dark: dark and Java', () => {
-    expect(THEME_NAMES.filter(isDarkTheme).sort()).toEqual(['dark', 'java']);
+  it('marks the dark-background palettes as dark: dark, Java and Raspberry night', () => {
+    expect(THEME_NAMES.filter(isDarkTheme).sort()).toEqual(['dark', 'java', 'raspberry']);
     // The flag agrees with the paper: a dark palette has a dark page and light text.
     for (const name of THEME_NAMES) expect(luminance(PALETTES[name].bg) < luminance(PALETTES[name].text), name).toBe(isDarkTheme(name));
   });
@@ -363,15 +364,35 @@ describe.each(STRICT)('%s, held to the full rule', (name) => {
 /**
  * Dark is not held to the full rule (its level line cannot be 3:1 on its pastel fills, above), but its
  * over mark is: the amber over part of a calorie bar and the amber lip of a calorie cup sit right on the
- * persimmon calorie fill, so they keep further apart than the 20 the owner's palettes keep, and the
- * over part of a bar drawn at Dark's chart opacity stays apart from the calorie bar beside it.
+ * persimmon calorie fill, so they keep further apart than the 20 the newer palettes keep, and the over
+ * part of a bar drawn at Dark's chart opacity stays apart from the calorie bar beside it. 38 and 33 are
+ * about the most an amber can be from an orange whose bar is 3.5:1 on the card (a search of the
+ * orange and amber hues found 40.9 and 35.4 at best); Raspberry night, with a pink cup, reaches 45.
  */
 describe('dark, the over mark', () => {
   const c = darkColors;
-  it('stands apart from the calorie fill: at least 25 (CIEDE2000), solid and at the chart opacity', () => {
-    expect(deltaE(c.warning, c.calories), 'dark warning vs calories').toBeGreaterThanOrEqual(25);
+  it('stands apart from the calorie fill: at least 38 (CIEDE2000) solid and 33 at the chart opacity', () => {
+    expect(deltaE(c.warning, c.calories), 'dark warning vs calories').toBeGreaterThanOrEqual(38);
     const o = chartFillOpacity.dark;
-    expect(deltaE(over(c.warning, c.surface, o), over(c.calories, c.surface, o)), 'dark warning vs calories as bars').toBeGreaterThanOrEqual(22);
+    expect(deltaE(over(c.warning, c.surface, o), over(c.calories, c.surface, o)), 'dark warning vs calories as bars').toBeGreaterThanOrEqual(33);
+  });
+});
+
+/**
+ * Dark's brand is not its calorie colour: the primary (the + button, primary buttons, the coach cup's tint)
+ * and the ink of a borderless control both keep well apart from the calorie fill and the calorie figures, so
+ * "press here" is never read as data, and the calorie fill is calm (luminance under 0.4, where the old
+ * persimmon was 0.45 and glared as a 124 px cup and a wall of bars on the near-black).
+ */
+describe('dark, the brand apart from the calorie data', () => {
+  const c = darkColors;
+  it('keeps the primary and the action ink at least 25 apart from the calorie fill and ink', () => {
+    for (const k of ['primary', 'primaryInk', 'actionInk'] as const) {
+      for (const d of ['calories', 'caloriesInk'] as const) expect(deltaE(c[k], c[d]), `dark ${k} vs ${d}`).toBeGreaterThanOrEqual(25);
+    }
+  });
+  it('keeps the calorie fill calm', () => {
+    expect(luminance(c.calories)).toBeLessThan(0.4);
   });
 });
 
@@ -379,13 +400,13 @@ describe('dark, the over mark', () => {
  * The water cup poured in layers, one colour per kind of drink (src/features/drinks/LayeredVessel.tsx): water in
  * `water`, the other six kinds in their own tokens. Each layer is a data fill on the card, so 3:1 there; the level
  * line rides on whichever layer is on top, so it is 3:1 on each where the look can hold that for its data fills
- * (Light, Butter, Honey, Java) and 14 apart in Dark and Blossom, as for their data fills (above). Any two kinds can
+ * (Light, Butter, Honey, Java, Raspberry night) and 14 apart in Dark and Blossom, as for their data fills (above). Any two kinds can
  * meet, so all seven keep 15 apart; a layer is never the amber (which means over, and a water cup is never over)
  * and keeps 12 from the calorie fill, so a juice layer is not read as calories.
  */
 describe('the drink layers in the water cup', () => {
   const DRINKS = ['water', 'drinkTea', 'drinkCoffee', 'drinkMilk', 'drinkJuice', 'drinkSports', 'drinkOther'] as const;
-  const LINE_ON_FILL = ['light', 'butter', 'honey', 'java'] as const satisfies readonly Name[];
+  const LINE_ON_FILL = ['light', 'butter', 'honey', 'java', 'raspberry'] as const satisfies readonly Name[];
 
   it.each(NAMES)('%s: every layer 3:1 on the card, apart from the amber and the calorie fill', (name) => {
     const c = PALETTES[name];
@@ -420,7 +441,7 @@ describe('the drink layers in the water cup', () => {
 
 describe("Google's sign-in button", () => {
   // Its colours are Google's (tokens.ts, GOOGLE_LIGHT and GOOGLE_DARK), chosen by the paper's darkness, never by a branch in code.
-  it("uses Google's Light button on the light papers and its Dark button on Dark and Java", () => {
+  it("uses Google's Light button on the light papers and its Dark button on Dark, Java and Raspberry night", () => {
     for (const name of NAMES) {
       const c = PALETTES[name];
       expect([c.googleFill, c.googleEdge, c.googleText], name).toEqual(isDarkTheme(name) ? ['#131314', '#8E918F', '#E3E3E3'] : ['#FFFFFF', '#747775', '#1F1F1F']);

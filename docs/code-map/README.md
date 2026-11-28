@@ -100,8 +100,8 @@ with how many steps away it is). This one is worked out from the sources, in abo
 
 ## Counts
 
-907 files (293 of them tests), 4605 exported names (class 17, component 304, const 1258, default 49, function 2183, interface 527, type 267),
-265 re-export lines, 3746 names imported somewhere, 5341 file-to-file dependencies.
+907 files (293 of them tests), 4607 exported names (class 17, component 304, const 1260, default 49, function 2183, interface 527, type 267),
+265 re-export lines, 3747 names imported somewhere, 5342 file-to-file dependencies.
 
 ## Refreshing it
 

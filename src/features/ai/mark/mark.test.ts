@@ -7,15 +7,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { contrast } from '@/theme/contrast';
 import { motion } from '@/theme/motion';
-import { blossomColors, butterColors, chartFillOpacity, darkColors, honeyColors, javaColors, lightColors } from '@/theme/tokens';
+import { blossomColors, butterColors, chartFillOpacity, darkColors, honeyColors, javaColors, lightColors, raspberryColors } from '@/theme/tokens';
 
 import { aiMarkFill, coachMarkFill, dropColor } from './fill';
 import { startWaitLoop, waitDuration, WAIT_HIGH, WAIT_LOOP_MS, WAIT_LOW, WAIT_REST, WAIT_STILL_AFTER_MS, WAIT_TURNS } from './loop';
 
-const PALETTES = { dark: darkColors, light: lightColors, blossom: blossomColors, butter: butterColors, honey: honeyColors, java: javaColors } as const;
+const PALETTES = { dark: darkColors, light: lightColors, blossom: blossomColors, butter: butterColors, honey: honeyColors, java: javaColors, raspberry: raspberryColors } as const;
 
 describe('dropColor', () => {
-  it('is at least 3:1 on the page and on a card in all six looks', () => {
+  it('is at least 3:1 on the page and on a card in all seven looks', () => {
     for (const [name, c] of Object.entries(PALETTES)) {
       const d = dropColor(c);
       expect(contrast(d, c.bg), `${name} on bg`).toBeGreaterThanOrEqual(3);

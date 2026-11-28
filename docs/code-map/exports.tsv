@@ -347,6 +347,7 @@ src/features/ai/mark/AiMark.tsx	aiMarkHeadroom	function
 src/features/ai/mark/SourceMark.tsx	SourceMark	component
 src/features/ai/mark/SourceMark.tsx	sourceKeyVariant	function
 src/features/ai/mark/SourceMark.tsx	sourceMarkTop	function
+src/features/ai/mark/fill.ts	INK_DELTA_E	const
 src/features/ai/mark/fill.ts	INK_LUMINANCE	const
 src/features/ai/mark/fill.ts	MarkFill	interface
 src/features/ai/mark/fill.ts	MarkPalette	interface
@@ -4282,6 +4283,7 @@ src/theme/tokens.ts	lightColors	const
 src/theme/tokens.ts	ownerPalette	const
 src/theme/tokens.ts	paletteFor	function
 src/theme/tokens.ts	radius	const
+src/theme/tokens.ts	raspberryColors	const
 src/theme/tokens.ts	sheetShadow	const
 src/theme/tokens.ts	spacing	const
 src/theme/tokens.ts	typography	const

@@ -73,7 +73,7 @@ function useWebHitArea(hitSlop: PressableProps['hitSlop'], style: StyleProp<View
 // A keyboard user sees where focus is by one ring, the same on every control: the level line's
 // 3 px in the look's `rim`, 2 px outside the control, so it never touches the control's own fill
 // (WCAG 2.4.13: at least a 2 px perimeter that changes at 3:1 or more; `rim` is at least 3.9:1 on
-// bg, bgElevated, surface, surfaceAlt and the tab bar in all six looks, and 3 px keeps that area
+// bg, bgElevated, surface, surfaceAlt and the tab bar in all seven looks, and 3 px keeps that area
 // at a rounded cup's corners too). It shows only for `:focus-visible`, so a tap or a click never
 // draws it, and an element focused by code that is not a tab stop (tabindex -1: a sheet, a
 // heading) is left alone. A kit text field draws it round its cup instead of the bare input

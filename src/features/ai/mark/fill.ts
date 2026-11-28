@@ -5,9 +5,10 @@
  *
  * The fill is a tint of the look's cup colour over the page, the way bar charts tint theirs
  * (`withOpacity(colors.primary, chartFill)`): of the tints that hold both rules, the one closest to the
- * theme's chart opacity. The cup colour is the primary, unless the primary is an ink (as dark as the
- * text, luminance under `INK_LUMINANCE`: Butter's and Honey's Sceptre Red), whose tints read as mud
- * brown on butter paper; such a look's cup is its calorie colour (Butter's raspberry, Honey's gold).
+ * theme's chart opacity. The cup colour is the primary, unless the primary is an ink: as dark as the
+ * text (luminance under `INK_LUMINANCE`: Butter's and Honey's Sceptre Red), whose tints read as mud
+ * brown on butter paper, or the text colour itself (Dark's cream, `INK_DELTA_E`), whose tints read as
+ * grey; such a look's cup is its calorie colour (Butter's raspberry, Honey's gold, Dark's persimmon).
  * - Primary looks: the primary's tints, else the calorie colour's; a palette where no tint can hold
  *   both (Blossom: its level line is only 4.7:1 on its page, and both rules at 3:1 need 9:1) takes the
  *   primary tint that keeps the two ratios as even as possible (about 2.1:1 each); the cup's outline
@@ -18,15 +19,16 @@
  * src/theme/contrast.test.ts checks every palette.
  *
  * The drop (`dropColor`) is the level line's colour wherever that is 3:1 on the page and on a card,
- * else the text colour (./mark.test.ts holds it for all six palettes).
+ * else the text colour (./mark.test.ts holds it for all seven palettes).
  */
-import { contrast, luminance, over } from '@/theme/contrast';
+import { contrast, deltaE, luminance, over } from '@/theme/contrast';
 
 export interface MarkPalette {
   primary: string;
   calories: string;
   rim: string;
   bg: string;
+  text: string;
 }
 
 export interface MarkFill {
@@ -48,6 +50,8 @@ const STEPS = Array.from({ length: 41 }, (_, i) => Math.round((0.2 + i * 0.02) *
 const SHADES = Array.from({ length: 15 }, (_, i) => Math.round((i + 1) * 0.02 * 100) / 100);
 /** A primary darker than this is an ink (the text's darkness), not a cup colour: its tints read as mud. */
 export const INK_LUMINANCE = 0.05;
+/** A primary this close to the text colour (CIEDE2000) is the look's ink (Dark's cream), not a cup colour: its tints read as grey. */
+export const INK_DELTA_E = 10;
 
 function measured(p: MarkPalette, of: 'primary' | 'calories', opacity: number, shade: number, color: string): MarkFill {
   const rimOnFill = contrast(p.rim, color);
@@ -64,8 +68,8 @@ function shaded(p: MarkPalette, of: 'primary' | 'calories', shade: number): Mark
 }
 
 /** The colour the AI's cup is a tint of in this look: the primary, or the calorie colour where the primary is an ink. */
-export function markColorOf(p: Pick<MarkPalette, 'primary'>): 'primary' | 'calories' {
-  return luminance(p.primary) < INK_LUMINANCE ? 'calories' : 'primary';
+export function markColorOf(p: Pick<MarkPalette, 'primary' | 'text'>): 'primary' | 'calories' {
+  return luminance(p.primary) < INK_LUMINANCE || deltaE(p.primary, p.text) < INK_DELTA_E ? 'calories' : 'primary';
 }
 
 const cache = new WeakMap<object, MarkFill>();

@@ -58,6 +58,7 @@ describe('resolveThemeName', () => {
         expect(resolveThemeName('light', system, lead, 'butter')).toBe('butter');
         expect(resolveThemeName('light', system, lead, 'honey')).toBe('honey');
         expect(resolveThemeName('dark', system, lead, 'java')).toBe('java');
+        expect(resolveThemeName('dark', system, lead, 'raspberry')).toBe('raspberry');
       }
     }
   });
@@ -100,22 +101,24 @@ describe('resolveThemeName', () => {
 });
 
 describe('the choices and what a pick writes', () => {
-  it('lists seven choices, each with a label, and six palettes', () => {
-    expect(THEME_CHOICES).toEqual(['system', 'light', 'dark', 'blossom', 'butter', 'honey', 'java']);
+  it('lists eight choices, each with a label, and seven palettes', () => {
+    expect(THEME_CHOICES).toEqual(['system', 'light', 'dark', 'blossom', 'butter', 'honey', 'java', 'raspberry']);
     expect(Object.keys(THEME_LABELS).sort()).toEqual([...THEME_CHOICES].sort());
-    expect([...THEME_NAMES].sort()).toEqual(['blossom', 'butter', 'dark', 'honey', 'java', 'light']);
+    expect([...THEME_NAMES].sort()).toEqual(['blossom', 'butter', 'dark', 'honey', 'java', 'light', 'raspberry']);
   });
 
-  it("gives each look its fallback: light for the butter papers, dark for java", () => {
+  it("gives each look its fallback: light for the butter papers, dark for java and raspberry", () => {
     expect(lookFallback('butter')).toBe('light');
     expect(lookFallback('honey')).toBe('light');
     expect(lookFallback('java')).toBe('dark');
+    expect(lookFallback('raspberry')).toBe('dark');
   });
 
   it('writes a newer look with its fallback, and an older choice with the look removed', () => {
     expect(themeChoicePatch('butter')).toEqual({ theme: 'light', look: 'butter' });
     expect(themeChoicePatch('honey')).toEqual({ theme: 'light', look: 'honey' });
     expect(themeChoicePatch('java')).toEqual({ theme: 'dark', look: 'java' });
+    expect(themeChoicePatch('raspberry')).toEqual({ theme: 'dark', look: 'raspberry' });
     for (const p of THEME_PREFERENCES) {
       const patch = themeChoicePatch(p);
       expect(patch).toEqual({ theme: p, look: undefined });
@@ -154,6 +157,8 @@ describe('the choices and what a pick writes', () => {
       [{ theme: 'light', look: 'butter' }, 'butter'],
       [{ theme: 'light', look: 'honey' }, 'honey'],
       [{ theme: 'dark', look: 'java' }, 'java'],
+      [{ theme: 'dark', look: 'raspberry' }, 'raspberry'],
+      [{ theme: 'light', look: 'raspberry' }, 'light'],
       // A look whose fallback no longer matches: an older copy changed the theme.
       [{ theme: 'dark', look: 'butter' }, 'dark'],
       [{ theme: 'blossom', look: 'honey' }, 'blossom'],
@@ -183,6 +188,7 @@ describe('the choices and what a pick writes', () => {
     expect(themeNameOfChoice('system', 'light')).toBe('light');
     expect(themeNameOfChoice('system', null, true)).toBe('blossom');
     expect(themeNameOfChoice('java', 'light')).toBe('java');
+    expect(themeNameOfChoice('raspberry', 'light')).toBe('raspberry');
   });
 });
 
@@ -213,11 +219,12 @@ describe('an older copy of the app', () => {
     }
   });
 
-  it('shows a look as its fallback: Light for Butter and Honey, Dark for Java', () => {
+  it('shows a look as its fallback: Light for Butter and Honey, Dark for Java and Raspberry night', () => {
     for (const look of THEME_LOOKS) {
       const p = themeChoicePatch(look);
-      expect(oldResolveThemeName(p.theme, 'light')).toBe(look === 'java' ? 'dark' : 'light');
-      expect(oldResolveThemeName(p.theme, 'dark')).toBe(look === 'java' ? 'dark' : 'light');
+      const dark = look === 'java' || look === 'raspberry';
+      expect(oldResolveThemeName(p.theme, 'light')).toBe(dark ? 'dark' : 'light');
+      expect(oldResolveThemeName(p.theme, 'dark')).toBe(dark ? 'dark' : 'light');
     }
   });
 

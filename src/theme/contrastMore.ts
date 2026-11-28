@@ -1,6 +1,6 @@
 /**
  * The looks under the system's contrast settings (./legibility.ts). Pure functions on a palette, tested in
- * contrastMore.test.ts for all six looks.
+ * contrastMore.test.ts for all seven looks.
  *
  * `moreContrastColors`: the same look, with every secondary ink pulled toward the text colour until it
  * reaches its mark (secondary and tertiary text a third further still): secondary text, accent and status inks 7:1 on the page, the card and the soft surface

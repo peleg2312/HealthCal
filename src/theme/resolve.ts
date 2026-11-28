@@ -2,26 +2,26 @@ import type { Settings, ThemeLook, ThemePreference } from '@/types';
 
 export type { ThemeLook } from '@/types';
 
-/** A palette the app can draw. The first three are the original looks; the last three were added beside them. */
-export type ThemeName = 'dark' | 'light' | 'blossom' | 'butter' | 'honey' | 'java';
+/** A palette the app can draw. The first three are the original looks; the last four were added beside them. */
+export type ThemeName = 'dark' | 'light' | 'blossom' | 'butter' | 'honey' | 'java' | 'raspberry';
 
 /** Every palette, in the order the pickers list them. */
-export const THEME_NAMES: readonly ThemeName[] = ['light', 'dark', 'blossom', 'butter', 'honey', 'java'];
+export const THEME_NAMES: readonly ThemeName[] = ['light', 'dark', 'blossom', 'butter', 'honey', 'java', 'raspberry'];
 
 /**
- * One choice in a theme picker: "Match my phone" or one of the six looks. A picker shows one of
+ * One choice in a theme picker: "Match my phone" or one of the seven looks. A picker shows one of
  * these as selected (`themeChoiceOf`) and writes the patch for the one tapped (`themeChoicePatch`).
  */
 export type ThemeChoice = ThemePreference | ThemeLook;
 
-/** The seven choices, in the order Profile > Appearance lists them. */
-export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark', 'blossom', 'butter', 'honey', 'java'];
+/** The eight choices, in the order Profile > Appearance lists them. */
+export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark', 'blossom', 'butter', 'honey', 'java', 'raspberry'];
 
 /** The four choices an older copy of the app knows, and the only values `Settings.theme` ever holds. */
 export const THEME_PREFERENCES: readonly ThemePreference[] = ['system', 'light', 'dark', 'blossom'];
 
 /** The newer looks, stored in `Settings.look`. */
-export const THEME_LOOKS: readonly ThemeLook[] = ['butter', 'honey', 'java'];
+export const THEME_LOOKS: readonly ThemeLook[] = ['butter', 'honey', 'java', 'raspberry'];
 
 /** The name of each choice as a picker shows it. */
 export const THEME_LABELS: Record<ThemeChoice, string> = {
@@ -32,6 +32,7 @@ export const THEME_LABELS: Record<ThemeChoice, string> = {
   butter: 'Butter',
   honey: 'Honey',
   java: 'Java',
+  raspberry: 'Raspberry night',
 };
 
 /** One line about each newer look (the pickers may shorten them to fit). */
@@ -39,15 +40,17 @@ export const LOOK_HINTS: Record<ThemeLook, string> = {
   butter: 'Butter paper, wine and cerulean',
   honey: 'Butter paper with a gold cup',
   java: 'Coffee brown, butter and cerulean',
+  raspberry: 'Raspberry night: warm black with a raspberry cup',
 };
 
 const FALLBACK: Record<ThemeLook, 'light' | 'dark'> = {
   butter: 'light',
   honey: 'light',
   java: 'dark',
+  raspberry: 'dark',
 };
 
-/** True for a look this version knows ('butter', 'honey', 'java'); false for anything else, including a later version's look. */
+/** True for a look this version knows ('butter', 'honey', 'java', 'raspberry'); false for anything else, including a later version's look. */
 export function isThemeLook(x: unknown): x is ThemeLook {
   return typeof x === 'string' && Object.prototype.hasOwnProperty.call(FALLBACK, x);
 }

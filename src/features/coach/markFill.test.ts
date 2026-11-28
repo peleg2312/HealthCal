@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { contrast, deltaE, over } from '@/theme/contrast';
-import { blossomColors, butterColors, chartFillOpacity, darkColors, honeyColors, javaColors, lightColors } from '@/theme/tokens';
+import { blossomColors, butterColors, chartFillOpacity, darkColors, honeyColors, javaColors, lightColors, raspberryColors } from '@/theme/tokens';
 
 import { coachMarkFill } from './markFill';
 
-const PALETTES = { dark: darkColors, light: lightColors, blossom: blossomColors, butter: butterColors, honey: honeyColors, java: javaColors } as const;
+const PALETTES = { dark: darkColors, light: lightColors, blossom: blossomColors, butter: butterColors, honey: honeyColors, java: javaColors, raspberry: raspberryColors } as const;
 
 describe('coachMarkFill', () => {
   it('holds the level line and the fill at 3:1 in every palette where it can be done', () => {
@@ -16,8 +16,8 @@ describe('coachMarkFill', () => {
       expect(f.fillOnPage).toBeCloseTo(contrast(f.color, c.bg), 5);
       if (name === 'blossom') continue;
       expect(f.holds, name).toBe(true);
-      // Butter and Honey: their primary is an ink (Sceptre Red), so their cup is their calorie colour.
-      expect(f.of, name).toBe(name === 'butter' || name === 'honey' ? 'calories' : 'primary');
+      // Butter and Honey: their primary is an ink (Sceptre Red); Dark's is its cream text ink. Their cup is their calorie colour.
+      expect(f.of, name).toBe(name === 'butter' || name === 'honey' || name === 'dark' ? 'calories' : 'primary');
     }
   });
 
@@ -38,8 +38,15 @@ describe('coachMarkFill', () => {
     expect(butter.shade).toBe(0);
   });
 
+  it("in Dark, whose primary is the cream ink, is the persimmon cup, never a grey tint of the cream", () => {
+    const f = coachMarkFill(darkColors, chartFillOpacity.dark);
+    expect(f.of).toBe('calories');
+    expect(f.holds).toBe(true);
+    expect(f.shade).toBe(0);
+  });
+
   it('keeps the primary in the other four looks, as before', () => {
-    for (const [name, c] of [['dark', darkColors], ['light', lightColors], ['blossom', blossomColors], ['java', javaColors]] as const) {
+    for (const [name, c] of [['light', lightColors], ['blossom', blossomColors], ['java', javaColors], ['raspberry', raspberryColors]] as const) {
       expect(coachMarkFill(c, chartFillOpacity[name]).of, name).toBe('primary');
       expect(coachMarkFill(c, chartFillOpacity[name]).shade, name).toBe(0);
     }
