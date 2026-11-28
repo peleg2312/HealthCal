@@ -2311,6 +2311,8 @@ src/features/journal/store.ts	loadJournal	function
 src/features/journal/store.ts	pruneJournal	function
 src/features/journal/store.ts	setKeepPhotos	function
 src/features/journal/store.ts	useJournal	const
+src/features/layout/GestureRoot.tsx	GestureRoot	re-export	?
+src/features/layout/GestureRoot.web.tsx	GestureRoot	component
 src/features/layout/RouteTitle.tsx	RouteTitle	component
 src/features/layout/grownFit.ts	besideFits	function
 src/features/layout/grownFit.ts	cellsFit	function

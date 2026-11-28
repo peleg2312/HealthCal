@@ -67,7 +67,7 @@ with how many steps away it is). This one is worked out from the sources, in abo
   recorded as an import of every file Metro could pick for it: the plain file and each platform
   file that exists (`adapter.ts`, `adapter.android.ts`, `adapter.ios.ts`), and a name imported from
   it is used in each of them that defines it. An import that names a platform file itself
-  (`./capture.native`) is that file only. The platform files now: `src/features/health-sync/adapter.android.ts`, `src/features/health-sync/adapter.ios.ts`, `src/features/journal/files.web.ts`, `src/features/share/capture.native.ts`, `src/features/updates/platform.native.ts`, `src/features/widget/pin.android.ts`, `src/features/widget/refresh.android.ts`, `src/features/widget/register.android.ts`, `src/features/widget/systemColors.android.ts`.
+  (`./capture.native`) is that file only. The platform files now: `src/features/health-sync/adapter.android.ts`, `src/features/health-sync/adapter.ios.ts`, `src/features/journal/files.web.ts`, `src/features/layout/GestureRoot.web.tsx`, `src/features/layout/prefetchFirstScreen.web.ts`, `src/features/share/capture.native.ts`, `src/features/updates/platform.native.ts`, `src/features/widget/pin.android.ts`, `src/features/widget/refresh.android.ts`, `src/features/widget/register.android.ts`, `src/features/widget/systemColors.android.ts`.
 - Packages (`react`, `expo-router`, `node:fs`, `npm:`, `jsr:`, URLs) are not in the map.
 - JSON, images and every other file that is not TypeScript are not nodes: an import of one
   (`import data from './x.json'`) adds nothing to the map. Today 1 such file is imported.
@@ -100,8 +100,8 @@ with how many steps away it is). This one is worked out from the sources, in abo
 
 ## Counts
 
-917 files (295 of them tests), 4734 exported names (class 17, component 304, const 1300, default 49, function 2242, interface 549, type 273),
-266 re-export lines, 3844 names imported somewhere, 5387 file-to-file dependencies.
+922 files (296 of them tests), 4735 exported names (class 17, component 305, const 1300, default 49, function 2242, interface 549, type 273),
+267 re-export lines, 3847 names imported somewhere, 5397 file-to-file dependencies.
 
 ## Refreshing it
 

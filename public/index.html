@@ -16,6 +16,17 @@
     <!-- The colour the browser draws around the app (status bar, the strip by the home indicator).
          The app sets it to the active look's background once it has loaded (src/theme/index.tsx). -->
     <meta name="theme-color" content="#FBF4EB" />
+    <!-- The seven faces the root layout loads (src/app/_layout.tsx, useFonts), fetched while the scripts download:
+         the first screen waits for them, and without this they start only after the scripts have run. The names
+         carry each file's content hash, as the export writes them; src/features/layout/fontPreload.test.ts fails
+         when a font package changes and these lines no longer match the files the app loads. -->
+    <link rel="preload" href="/assets/node_modules/@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.2e544d6119b4e635f6cc5a47800523bb.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/assets/node_modules/@expo-google-fonts/hanken-grotesk/500Medium/HankenGrotesk_500Medium.a822d33614b51eb05478e0e29cf757f3.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/assets/node_modules/@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.b016ff502f15ce9b59c453304c74fb48.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/assets/node_modules/@expo-google-fonts/hanken-grotesk/700Bold/HankenGrotesk_700Bold.14d2af6df606492d846389d2108dae50.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/assets/node_modules/@expo-google-fonts/bricolage-grotesque/600SemiBold/BricolageGrotesque_600SemiBold.e5b5fc505484ff3ca24da73cba67c660.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/assets/node_modules/@expo-google-fonts/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.2f7de7a336f650f9cee5ed919cc3b003.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/assets/node_modules/@expo-google-fonts/bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.5bfb4fa1f8907c768231d97bc27e8df9.ttf" as="font" type="font/ttf" crossorigin />
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */

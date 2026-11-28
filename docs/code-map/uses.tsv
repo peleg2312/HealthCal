@@ -1,8 +1,10 @@
-src/app/(tabs)/diary.tsx	*	1	src/components/TabHeader.tsx
-src/app/(tabs)/index.tsx	*	1	src/components/TabHeader.tsx
-src/app/(tabs)/progress.tsx	*	1	src/components/TabHeader.tsx
-src/app/(tabs)/train.tsx	*	1	src/components/TabHeader.tsx
+src/app/(tabs)/diary.tsx	*	2	src/components/TabHeader.tsx	src/features/layout/prefetchFirstScreen.web.ts
+src/app/(tabs)/index.tsx	*	2	src/components/TabHeader.tsx	src/features/layout/prefetchFirstScreen.web.ts
+src/app/(tabs)/progress.tsx	*	2	src/components/TabHeader.tsx	src/features/layout/prefetchFirstScreen.web.ts
+src/app/(tabs)/train.tsx	*	2	src/components/TabHeader.tsx	src/features/layout/prefetchFirstScreen.web.ts
 src/app/coach.tsx	*	1	src/components/TabHeader.tsx
+src/app/food/search.tsx	*	1	src/components/TabHeader.tsx
+src/app/water.tsx	*	1	src/components/TabHeader.tsx
 src/components/PourWait.tsx	PourWait	8	src/app/food/meal-pick.tsx	src/app/food/scan.tsx	src/app/food/search.tsx	src/app/settings/data.tsx	src/app/settings/plan.tsx	src/features/auth/GoogleButton.tsx	src/features/friends/components.tsx	src/features/import/ui/ReadingView.tsx
 src/components/PourWait.tsx	WaitLines	2	src/app/auth.tsx	src/features/onboarding/SignInGate.tsx
 src/components/QuickLogSheet.tsx	QuickLogSheet	1	src/components/TabBar.tsx
@@ -1841,6 +1843,7 @@ src/features/journal/store.ts	keepMealPhoto	1	src/app/food/photo.tsx
 src/features/journal/store.ts	loadJournal	2	src/app/food/journal.tsx	src/features/journal/JournalRows.tsx
 src/features/journal/store.ts	setKeepPhotos	1	src/app/food/journal.tsx
 src/features/journal/store.ts	useJournal	2	src/app/food/journal.tsx	src/features/journal/JournalRows.tsx
+src/features/layout/GestureRoot.web.tsx	GestureRoot	1	src/app/_layout.tsx
 src/features/layout/RouteTitle.tsx	RouteTitle	1	src/app/_layout.tsx
 src/features/layout/grownFit.ts	besideFits	4	src/app/food/detail.tsx	src/app/profile.tsx	src/app/weight.tsx	src/features/layout/grownFit.test.ts
 src/features/layout/grownFit.ts	cellsFit	5	src/app/food/detail.tsx	src/app/food/search.tsx	src/app/profile.tsx	src/features/food/components.tsx	src/features/layout/grownFit.test.ts

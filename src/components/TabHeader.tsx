@@ -80,6 +80,10 @@ function preloadCoach(): () => void {
     import('@/app/(tabs)/diary').catch(() => {});
     import('@/app/(tabs)/train').catch(() => {});
     import('@/app/(tabs)/progress').catch(() => {});
+    // The two screens most opened from a tab (food search, from the + sheet and every meal's "+", and Water, from
+    // Today's water row), so their first opening does not wait on the network for their code.
+    import('@/app/food/search').catch(() => {});
+    import('@/app/water').catch(() => {});
   };
   const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
   if (idle) {

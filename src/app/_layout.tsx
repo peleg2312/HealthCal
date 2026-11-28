@@ -1,3 +1,5 @@
+// First, so the opened tab's code is asked for before the rest of this file's imports run (web only; see there).
+import '@/features/layout/prefetchFirstScreen';
 import {
   BricolageGrotesque_600SemiBold,
   BricolageGrotesque_700Bold,
@@ -16,7 +18,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { Appearance, AppState, Platform, Pressable, Text as RNText, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { finishGoogleReturn } from '@/features/auth/google';
@@ -25,6 +26,7 @@ import { startCoach } from '@/features/coach/history';
 import { startPlan } from '@/features/plan/start';
 import { usePendingInvite } from '@/features/friends/usePendingInvite';
 import { startHealthSync } from '@/features/health-sync/sync';
+import { GestureRoot } from '@/features/layout/GestureRoot';
 import { RouteTitle } from '@/features/layout/RouteTitle';
 import { startUpdates, useReportScreen } from '@/features/updates/updates';
 import { startWidgetRefresh } from '@/features/widget/refresh';
@@ -289,12 +291,12 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureRoot style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider preference={theme} look={look} lead={firstRun}>
           <Navigation />
         </ThemeProvider>
       </SafeAreaProvider>
-    </GestureHandlerRootView>
+    </GestureRoot>
   );
 }
