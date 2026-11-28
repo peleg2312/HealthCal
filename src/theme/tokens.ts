@@ -24,7 +24,7 @@ export interface ThemeColors {
   textSecondary: string;
   /** Only on bg or surface: it is just under 4.5:1 on surfaceAlt in light and Blossom. */
   textTertiary: string;
-  /** Brand accent (persimmon in Light, raspberry in Blossom, the cream ink in Dark) and the text colour that sits on top of it. As text, `primary` is 4.5:1 on surface only. */
+  /** Brand accent (persimmon in Light and Dark, raspberry in Blossom) and the text colour that sits on top of it. As text, `primary` is 4.5:1 on surface only. */
   primary: string;
   onPrimary: string;
   primarySoft: string;
@@ -146,11 +146,8 @@ const GOOGLE_DARK = { googleFill: '#131314', googleEdge: '#8E918F', googleText: 
 
 /**
  * Dark: warm black, not chocolate. The surfaces are neutral; the warmth lives in the cream text and the
- * calorie cup, a calm persimmon (desaturated and a step darker than it was, so a 124 px cup and a wall of
- * bars do not glare on the near-black). The brand is not the calorie colour: the primary (the + button,
- * primary buttons, the coach cup's tint) is the cream ink with dark words on it, as Butter's is an ink, and a
- * borderless control is a pale blue-grey, so "press here" never reads as a calorie figure. The over mark is a
- * golden amber, as far from the persimmon fill as an amber can be (contrast.test.ts, "dark, the over mark").
+ * persimmon accent, which is also the calorie colour. The over mark is a golden amber, about 34 apart from
+ * the persimmon fill (CIEDE2000; contrast.test.ts, "dark, the over mark").
  */
 export const darkColors: ThemeColors = {
   bg: '#121110',
@@ -163,15 +160,13 @@ export const darkColors: ThemeColors = {
   text: '#F6EEE3',
   textSecondary: '#C9BCAC',
   textTertiary: '#A09282',
-  // The cream ink as the brand: the + is a cream cup with dark words, quiet beside the data.
-  primary: '#F6EEE3',
-  onPrimary: '#1A1612',
-  primarySoft: '#F6EEE32E',
-  primaryInk: '#F6EEE3',
-  // A pale blue-grey: no orange, so a link or a ghost button is never taken for a calorie figure.
-  actionInk: '#B9CBE6',
-  // A calm persimmon: 3.6:1 as a bar at 70% on the card, without the glare of the old #FF9466.
-  calories: '#E08167',
+  primary: '#FF9466',
+  onPrimary: '#1F120A',
+  primarySoft: '#FF946624',
+  primaryInk: '#FF9466',
+  // A pale rose-peach: the persimmon is also the calorie ink here, so a control needs a colour of its own.
+  actionInk: '#F0BAB4',
+  calories: '#FF9466',
   protein: '#F28BB8',
   carbs: '#B3D16A',
   fat: '#B8946E',
@@ -180,7 +175,7 @@ export const darkColors: ThemeColors = {
   sleep: '#B9A3F5',
   weight: '#B7C3C6',
   success: '#F6EEE3',
-  // A golden amber, about 38 apart from the persimmon fill (CIEDE2000) and 33 as bars: the furthest an amber
+  // A golden amber, about 34 apart from the persimmon fill (CIEDE2000) and 29 as bars (it was 27.8 at #FFC400)
   // gets from an orange (it was 27.8 at #FFC400). Carbs moved a step greener to stay 15 from it.
   warning: '#FFDD33',
   warningInk: '#FFDD33',
@@ -195,13 +190,12 @@ export const darkColors: ThemeColors = {
   vesselEdge: '#75706A',
   fieldEdge: '#726D67',
   cameraInk: '#FFFFFF',
-  // Calorie figures: a softer apricot than the fill, 4.5:1 and more on every surface.
-  caloriesInk: '#EC9479',
-  caloriesBar: '#E08167',
+  caloriesInk: '#FF9466',
+  caloriesBar: '#FF9466',
   dashEdge: '#726D67',
   heroStart: '#1F1E1C',
   heroEnd: '#1F1E1C',
-  ringEnd: '#E08167',
+  ringEnd: '#FF9466',
   // The drink layers: pastels like the data fills, all well off the cream line; juice a red-pink and coffee a
   // deeper brown, so neither is taken for the persimmon cup.
   drinkTea: '#A8C47A',

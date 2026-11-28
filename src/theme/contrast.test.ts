@@ -371,28 +371,10 @@ describe.each(STRICT)('%s, held to the full rule', (name) => {
  */
 describe('dark, the over mark', () => {
   const c = darkColors;
-  it('stands apart from the calorie fill: at least 38 (CIEDE2000) solid and 33 at the chart opacity', () => {
-    expect(deltaE(c.warning, c.calories), 'dark warning vs calories').toBeGreaterThanOrEqual(38);
+  it('stands apart from the calorie fill: at least 33 (CIEDE2000) solid and 28 at the chart opacity', () => {
+    expect(deltaE(c.warning, c.calories), 'dark warning vs calories').toBeGreaterThanOrEqual(33);
     const o = chartFillOpacity.dark;
-    expect(deltaE(over(c.warning, c.surface, o), over(c.calories, c.surface, o)), 'dark warning vs calories as bars').toBeGreaterThanOrEqual(33);
-  });
-});
-
-/**
- * Dark's brand is not its calorie colour: the primary (the + button, primary buttons, the coach cup's tint)
- * and the ink of a borderless control both keep well apart from the calorie fill and the calorie figures, so
- * "press here" is never read as data, and the calorie fill is calm (luminance under 0.4, where the old
- * persimmon was 0.45 and glared as a 124 px cup and a wall of bars on the near-black).
- */
-describe('dark, the brand apart from the calorie data', () => {
-  const c = darkColors;
-  it('keeps the primary and the action ink at least 25 apart from the calorie fill and ink', () => {
-    for (const k of ['primary', 'primaryInk', 'actionInk'] as const) {
-      for (const d of ['calories', 'caloriesInk'] as const) expect(deltaE(c[k], c[d]), `dark ${k} vs ${d}`).toBeGreaterThanOrEqual(25);
-    }
-  });
-  it('keeps the calorie fill calm', () => {
-    expect(luminance(c.calories)).toBeLessThan(0.4);
+    expect(deltaE(over(c.warning, c.surface, o), over(c.calories, c.surface, o)), 'dark warning vs calories as bars').toBeGreaterThanOrEqual(28);
   });
 });
 
