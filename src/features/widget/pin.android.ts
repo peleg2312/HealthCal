@@ -5,24 +5,24 @@
  */
 import { getWidgetInfo, requestPinWidget } from 'react-native-android-widget';
 
-import { WIDGET_NAME } from './name';
+import { WIDGET_NAME, type WidgetName } from './name';
 
 export const widgetAvailable = true;
 
 /** 'asked': the launcher's own dialog is showing. 'unsupported': this home screen cannot add it from the app. */
-export async function pinTodayWidget(): Promise<'asked' | 'unsupported'> {
+export async function pinTodayWidget(widgetName: WidgetName = WIDGET_NAME): Promise<'asked' | 'unsupported'> {
   try {
-    return (await requestPinWidget({ widgetName: WIDGET_NAME })) ? 'asked' : 'unsupported';
+    return (await requestPinWidget({ widgetName })) ? 'asked' : 'unsupported';
   } catch (e) {
     console.warn('[widget] pin:', e instanceof Error ? e.message : e);
     return 'unsupported';
   }
 }
 
-/** How many copies of the widget are on the home screen now. */
-export async function placedWidgets(): Promise<number> {
+/** How many copies of the widget `widgetName` are on the home screen now. */
+export async function placedWidgets(widgetName: WidgetName = WIDGET_NAME): Promise<number> {
   try {
-    return (await getWidgetInfo(WIDGET_NAME)).length;
+    return (await getWidgetInfo(widgetName)).length;
   } catch {
     return 0;
   }

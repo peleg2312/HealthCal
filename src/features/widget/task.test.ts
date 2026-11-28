@@ -12,8 +12,9 @@ import type { Profile } from '@/types';
 
 import { control } from '../../../test/stubs/async-storage';
 import { resetWidgetGlassForTests } from './glass';
+import { resetColourChoiceForTests, setColourChoice } from './colourChoice';
 import { ADD_GLASS, UNDO_GLASS } from './name';
-import { glassMl, handleWidgetTask, type WidgetDrawing } from './task';
+import { glassMl, handleWidgetTask, setSystemColorsReaderForTests, type WidgetDrawing } from './task';
 
 const NOW = Date.parse('2026-11-25T10:00:00');
 const DAY = '2026-11-25';
@@ -90,7 +91,7 @@ describe('the widget task', () => {
     expect((await loadPersisted())?.water?.[glass.id]?.ml).toBe(250);
     const f = last().figures;
     expect(f.kind === 'day' && f.water.line).toBe('250 ml of 3.3 L');
-    expect(f.kind === 'day' && f.added).toMatchObject({ id: glass.id, caption: '250 ml added' });
+    expect(f.kind === 'day' && f.added).toMatchObject({ id: glass.id, label: 'Undo 250 ml' });
     expect(last().token).not.toBe(token);
   });
 
@@ -147,6 +148,39 @@ describe('the widget task', () => {
     control.failWrites = false;
     await flushPersistence();
     expect(useHydration.getState().saveFailed).toBe(false);
+  });
+
+  it('draws the figures of the taller sizes and the meal of the hour, and writes no food for any tap', async () => {
+    clock = Date.parse('2026-11-25T12:40:00');
+    const foods = Object.keys(useStore.getState().foodEntries).length;
+    expect(await run({ action: 'WIDGET_CLICK', clickAction: 'OPEN_URI', clickActionData: { uri: 'healthcal://food/search?meal=lunch' } })).toBe('drawn');
+    const f = last().figures;
+    expect(f.kind === 'day' && f.log.label).toBe('Log lunch');
+    expect(f.kind === 'day' && f.week?.days).toHaveLength(7);
+    expect(Object.keys(useStore.getState().foodEntries)).toHaveLength(foods);
+  });
+
+  it('the colours: the look by default; the phone’s own on "Match my phone" where every pair holds, else the look', async () => {
+    expect(last().palettes.light.source).toBe('pour');
+    const phone = {
+      neutral2_10: '#FAFCF2', neutral1_900: '#1A1C17', neutral2_700: '#44483E', neutral2_200: '#C4C8BA', neutral2_600: '#5C6155', neutral2_100: '#E0E4D6', accent2_100: '#D9E7CB', accent2_900: '#131F0D',
+      neutral2_900: '#1E241B', neutral1_50: '#F0F1E9', neutral2_400: '#8E9286', neutral2_800: '#2E312A', accent2_700: '#3C4B33',
+    };
+    setSystemColorsReaderForTests(() => phone);
+    await setColourChoice('phone');
+    await run({ action: 'WIDGET_UPDATE' });
+    expect(last().palettes.light).toMatchObject({ source: 'phone', colors: { card: '#FAFCF2', actionFill: '#D9E7CB' } });
+    expect(last().palettes.dark).toMatchObject({ source: 'phone', colors: { card: '#1E241B' } });
+    // A card the words cannot be read on: the look's own colours.
+    setSystemColorsReaderForTests(() => ({ ...phone, neutral1_900: '#E0E0E0' }));
+    await run({ action: 'WIDGET_UPDATE' });
+    expect(last().palettes.light.source).toBe('pour');
+    // An older phone (no dynamic colours): the look.
+    setSystemColorsReaderForTests(() => null);
+    await run({ action: 'WIDGET_UPDATE' });
+    expect(last().palettes.dark.source).toBe('pour');
+    await setColourChoice('look');
+    resetColourChoiceForTests();
   });
 
   it('a removed widget draws nothing', async () => {

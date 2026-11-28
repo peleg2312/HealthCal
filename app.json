@@ -17,7 +17,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.healthcal.mobile",
-      "runtimeVersion": "4",
+      "runtimeVersion": "5",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS",
@@ -108,14 +108,30 @@
             {
               "name": "TodayWidget",
               "label": "HealthCal today",
-              "description": "Calories left and water, with a one-tap glass",
-              "minWidth": "250dp",
+              "description": "Calories left and water, with one-tap water and food logging",
+              "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
+              "maxResizeHeight": "450dp",
               "resizeMode": "horizontal|vertical",
               "widgetCategory": "home_screen|not_keyguard",
               "previewImage": "./assets/widget-preview/today.png",
+              "updatePeriodMillis": 3600000
+            },
+            {
+              "name": "WaterWidget",
+              "label": "HealthCal water",
+              "description": "Water today, with a one-tap glass",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "300dp",
+              "maxResizeHeight": "260dp",
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen|not_keyguard",
+              "previewImage": "./assets/widget-preview/water.png",
               "updatePeriodMillis": 3600000
             }
           ]

@@ -45,6 +45,11 @@ describe('the widget headless path', () => {
     for (const f of PURE_UI) expect(graph.get(f) ?? []).toEqual([]);
   });
 
+  it('loads the phone’s colour module only from its Android file', () => {
+    const users = [...graph].filter(([file]) => /from 'expo';/.test(readFileSync(path.join(root, file), 'utf8')) && file.startsWith('src/features/widget/') && !file.endsWith('.test.ts')).map(([f]) => f);
+    expect(users).toEqual(['src/features/widget/systemColors.android.ts']);
+  });
+
   it('loads the widget library only in Android files and the drawing they import', () => {
     const dir = path.join(root, 'src');
     const users: string[] = [];
@@ -58,15 +63,19 @@ describe('the widget headless path', () => {
     walk(dir);
     expect(users.sort()).toEqual([
       'src/features/widget/TodayWidget.tsx',
+      'src/features/widget/WaterWidget.tsx',
+      'src/features/widget/draw.tsx',
       'src/features/widget/pin.android.ts',
       'src/features/widget/refresh.android.ts',
       'src/features/widget/register.android.ts',
       'src/features/widget/taskHandler.tsx',
+      'src/features/widget/widgets.tsx',
     ]);
-    // The drawing and the handler are reached only through Android files.
-    for (const f of ['src/features/widget/TodayWidget.tsx', 'src/features/widget/taskHandler.tsx']) {
+    // The drawings and the handler are reached only through Android files (and each other).
+    const drawing = new Set(['src/features/widget/TodayWidget.tsx', 'src/features/widget/WaterWidget.tsx', 'src/features/widget/draw.tsx', 'src/features/widget/widgets.tsx', 'src/features/widget/taskHandler.tsx']);
+    for (const f of drawing) {
       const importers = [...graph].filter(([, deps]) => deps.includes(f)).map(([file]) => file);
-      expect(importers.every((i) => i.endsWith('.android.ts') || i === 'src/features/widget/taskHandler.tsx'), `${f}: ${importers.join(', ')}`).toBe(true);
+      expect(importers.every((i) => i.endsWith('.android.ts') || drawing.has(i)), `${f}: ${importers.join(', ')}`).toBe(true);
     }
     const entry = readFileSync(path.join(root, 'index.ts'), 'utf8');
     expect(entry.indexOf("import './src/features/widget/register';")).toBeLessThan(entry.indexOf("import 'expo-router/entry';"));

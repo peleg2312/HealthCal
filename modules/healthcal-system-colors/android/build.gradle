@@ -1,0 +1,17 @@
+// HealthCal's local module: the phone's dynamic colours (Material You) for the home-screen widget's
+// "Match my phone". Android only; linked by Expo's autolinking from the app's modules/ folder.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.healthcal'
+version = '1.0.0'
+
+android {
+  namespace "app.healthcal.systemcolors"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}

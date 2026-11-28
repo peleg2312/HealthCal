@@ -1,8 +1,10 @@
 /**
- * Android: keeps the placed widgets drawing what the app holds. Started from the root layout once
+ * Android: keeps the placed widgets (both kinds) drawing what the app holds. Started from the root layout once
  * the app is ready (`startWidgetRefresh`): it draws every placed copy after a change in the store
  * (1.5 s after the last one, as the reminders are rebuilt), when the app leaves the front, and at
- * the next local midnight while the app stays open, so the widget shows the new day. Without the
+ * the next local midnight while the app stays open, so the widget shows the new day, and when
+ * Profile's "Widget colours" changes. A wallpaper's new colours show at the next drawing (the app
+ * leaving the front, a change, the hourly refresh), since the widget is a picture. Without the
  * app, the launcher's schedule (app.json's `updatePeriodMillis`) and the widget's own taps draw it.
  * A sign-out or an erase is a store change too: the widget then shows "Set up HealthCal".
  */
@@ -12,10 +14,11 @@ import { getWidgetInfo, requestWidgetUpdate, requestWidgetUpdateById } from 'rea
 import { useStore } from '@/store';
 import { useHydration } from '@/store/persistence';
 
+import { loadColourChoice, onColourChoice } from './colourChoice';
 import { untilMidnight } from './midnight';
-import { WIDGET_NAME } from './name';
+import { WIDGET_NAMES } from './name';
 import { currentDrawing } from './task';
-import { todayWidget } from './TodayWidget';
+import { drawWidget } from './widgets';
 
 const DEBOUNCE_MS = 1500;
 
@@ -23,26 +26,31 @@ function warn(where: string, e: unknown) {
   console.warn(`[widget] ${where}:`, e instanceof Error ? e.message : e);
 }
 
-/** Draw every placed widget from the store as it is now (nothing while the store is not loaded). */
+/** Draw every placed copy of both widgets from the store as it is now (nothing while the store is not loaded). */
 export async function refreshWidgets(): Promise<void> {
   if (useHydration.getState().status !== 'ready') return;
-  try {
-    await requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: (info) => todayWidget(currentDrawing(), info) });
-  } catch (e) {
-    warn('refresh', e);
+  await loadColourChoice();
+  for (const widgetName of WIDGET_NAMES) {
+    try {
+      await requestWidgetUpdate({ widgetName, renderWidget: (info) => drawWidget(currentDrawing(), info) });
+    } catch (e) {
+      warn(`refresh ${widgetName}`, e);
+    }
   }
 }
 
-/** Draw every placed widget but `exceptId`, which the task has just drawn. */
+/** Draw every placed copy of both widgets but `exceptId`, which the task has just drawn. */
 export async function drawOtherWidgets(exceptId: number): Promise<void> {
-  try {
-    const placed = await getWidgetInfo(WIDGET_NAME);
-    for (const info of placed) {
-      if (info.widgetId === exceptId) continue;
-      await requestWidgetUpdateById({ widgetName: WIDGET_NAME, widgetId: info.widgetId, renderWidget: (i) => todayWidget(currentDrawing(), i) });
+  for (const widgetName of WIDGET_NAMES) {
+    try {
+      const placed = await getWidgetInfo(widgetName);
+      for (const info of placed) {
+        if (info.widgetId === exceptId) continue;
+        await requestWidgetUpdateById({ widgetName, widgetId: info.widgetId, renderWidget: (i) => drawWidget(currentDrawing(), i) });
+      }
+    } catch (e) {
+      warn(`other copies of ${widgetName}`, e);
     }
-  } catch (e) {
-    warn('other copies', e);
   }
 }
 
@@ -63,11 +71,14 @@ export function startWidgetRefresh(): () => void {
   void refreshWidgets();
   atMidnight();
   const unsub = useStore.subscribe(soon);
+  // Profile's "Widget colours": redraw at once in the colours chosen.
+  const unColours = onColourChoice(() => void refreshWidgets());
   const app = AppState.addEventListener('change', (state) => {
     if (state !== 'active') void refreshWidgets();
   });
   return () => {
     unsub();
+    unColours();
     app.remove();
     if (timer) clearTimeout(timer);
     if (midnight) clearTimeout(midnight);

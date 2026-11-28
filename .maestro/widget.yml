@@ -1,11 +1,14 @@
 # The Android home-screen widget, after first-day.yml has set the app up (no clearState: it needs the
 # profile first-day made, and first-day logs no water, so the glass below is the day's first).
 #
-# Profile > "Home screen widget" asks the launcher to place it (the launcher's own dialog, tapped by its
-# words); then, on the home screen, the glass is tapped by its spoken label with the app in the
-# background (warm), the water figures open Water with the glass in its log, the widget's Undo takes the
-# glass back, and the glass is tapped again after the app's process was killed (cold: the system's own
-# process death, `am kill`, never a force stop, which would keep the widget's taps from the app).
+# Profile > "Home screen widget" asks the launcher to place the day widget (the launcher's own dialog,
+# tapped by its words); then, on the home screen, the glass is tapped by its spoken label with the app
+# in the background (warm), the water figures open Water with the glass in its log, the Undo that takes
+# the glass button's place takes the glass back, "Log <meal>" opens food search (the widget never
+# writes food), and the glass is tapped again after the app's process was killed (cold: the system's
+# own process death, `am kill`, never a force stop, which would keep the widget's taps from the app).
+# Last, Profile > "Water widget" places the second widget (WaterWidget, 2 x 2), whose glass logs the
+# same plain glass and shows its Undo on both widgets.
 #
 # Android only, best effort, as hebrew.yml: launchers differ (Pixel's places the widget at once, others
 # ask), and a launcher may use the first tap on a widget it has just placed to measure it, so a first
@@ -95,6 +98,15 @@ name: Home-screen widget
     timeout: 20000
 - takeScreenshot: 84-widget-undone
 
+# "Log <meal>" (the meal of the hour, or "Log food") opens food search; it writes nothing itself.
+- tapOn: '(?s)Log .*Open food search.*'
+- extendedWaitUntil:
+    visible:
+      id: food-search-input
+    timeout: 30000
+- takeScreenshot: 87-log-meal-opens-search
+- pressKey: Home
+
 # Cold: the system ends the app's process; the glass starts the app's JavaScript without a screen.
 - killApp
 - tapOn: 'Add 250 ml of water'
@@ -123,3 +135,42 @@ name: Home-screen widget
 - assertNotVisible:
     id: water-entry-1
 - takeScreenshot: 86-water-after-cold-glass
+
+# The second widget: Profile > "Water widget" asks the launcher to place it.
+- tapOn:
+    id: today-profile
+- scrollUntilVisible:
+    element:
+      id: profile-widget-water-add
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: profile-widget-water-add
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: '(?i)(add to home screen|add automatically|add)'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- pressKey: Home
+# Both widgets now show a glass (the cold glass's Undo has had time to pass only if the flow is slow: either word is fine).
+- extendedWaitUntil:
+    visible: '(?s)HealthCal water, .*'
+    timeout: 30000
+    optional: true
+- takeScreenshot: 88-water-widget-placed
+- runFlow:
+    when:
+      visible:
+        text: 'Add 250 ml of water'
+        index: 1
+    commands:
+      - tapOn:
+          text: 'Add 250 ml of water'
+          index: 1
+      - extendedWaitUntil:
+          visible: 'Undo 250 ml of water'
+          timeout: 30000
+- takeScreenshot: 89-water-widget-glass

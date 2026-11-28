@@ -9,7 +9,7 @@ import { useStore } from '@/store';
 import { computeDayFromStore } from '@/store/selectors';
 import type { Profile } from '@/types';
 
-import { widgetModel, widgetTexts, type WidgetDay } from './model';
+import { dayTexts, glanceTexts, mealOfHour, waterTexts, widgetModel, type WidgetDay } from './model';
 
 const DAY = '2026-11-25';
 
@@ -130,7 +130,7 @@ describe('widgetModel', () => {
     const g = drink(250);
     const recent = { id: g.id, ml: 250, date: DAY, at: 0 };
     const f = widgetModel(useStore.getState(), DAY, recent);
-    expect(f.kind === 'day' && f.added).toEqual({ id: g.id, caption: '250 ml added', undoSpoken: 'Undo 250 ml of water' });
+    expect(f.kind === 'day' && f.added).toEqual({ id: g.id, label: 'Undo 250 ml', undoSpoken: 'Undo 250 ml of water' });
     const other = widgetModel(useStore.getState(), DAY, { ...recent, date: '2026-11-24' });
     expect(other.kind === 'day' && other.added).toBeNull();
   });
@@ -161,21 +161,80 @@ describe('widgetModel', () => {
     expect(day().water.line).toBe('0 ml of 3.3 L');
   });
 
-  it('hands the layout the words exactly as the drawing draws them', () => {
+  it('hands the layouts the words exactly as the drawings draw them', () => {
     eat(1219);
     const g = drink(213);
-    expect(widgetTexts(day())).toEqual({
-      date: 'WED, NOV 25',
+    const f = day();
+    expect(dayTexts(f)).toMatchObject({
+      header: 'Today',
+      date: 'Wed, Nov 25',
       figure: '941',
       word: 'left',
       eaten: '1,219 eaten of 2,160',
-      water: '213 ml of 3.3 L',
-      caption: 'Water',
-      glass: '+ 250 ml',
-      undo: null,
+      amount: '213',
+      unit: 'ml',
+      ofGoal: 'of 3.3 L',
+      waterLine: '213 ml of 3.3 L',
+      glass: ['+ 250 ml'],
+      log: ['Log food', 'Log'],
+      empty: false,
+      macros: null,
     });
-    const f = widgetModel(useStore.getState(), DAY, { id: g.id, ml: 250, date: DAY, at: 0 });
+    expect(glanceTexts(f)).toEqual({ header: 'Calories', figure: '941', units: 'kcal left', of: 'of 2,160' });
+    expect(waterTexts(f)).toEqual({ header: 'Water', amount: '213', unit: 'ml', sub: ['of 3.3 L · 3.087 L left', 'of 3.3 L'], glass: ['+ 250 ml'] });
+    const undo = widgetModel(useStore.getState(), DAY, { id: g.id, ml: 250, date: DAY, at: 0 });
+    if (undo.kind !== 'day') throw new Error('expected the day');
+    expect(dayTexts(undo).glass).toEqual(['Undo 250 ml', 'Undo']);
+  });
+
+  it('the meal of the hour names the log button and where it goes; a meal changing within the hour says "Log food"', () => {
+    const at = (hhmm: string) => Date.parse(`${DAY}T${hhmm}:00`);
+    expect(mealOfHour(at('08:10'))).toBe('breakfast');
+    expect(mealOfHour(at('10:00'))).toBeNull();
+    expect(mealOfHour(at('12:40'))).toBe('lunch');
+    const f = widgetModel(useStore.getState(), DAY, null, { now: at('12:40') });
     if (f.kind !== 'day') throw new Error('expected the day');
-    expect(widgetTexts(f)).toMatchObject({ caption: '250 ml added', undo: 'Undo' });
+    expect(f.log).toEqual({ label: 'Log lunch', spoken: 'Log lunch. Open food search for lunch', uri: 'healthcal://food/search?meal=lunch' });
+    expect(f.search.uri).toBe('healthcal://food/search?meal=lunch');
+    expect(f.photo).toMatchObject({ label: 'Photo', uri: 'healthcal://food/photo?meal=lunch' });
+    // Nothing to repeat: the diary.
+    expect(f.repeat).toMatchObject({ label: 'Diary', uri: 'healthcal://diary' });
+  });
+
+  it('Repeat when yesterday had the meal and today does not yet; the widget only opens the diary there', () => {
+    useStore.getState().upsert('foodEntries', { date: '2026-11-24', meal: 'lunch', name: 'Soup', source: 'custom', verified: false, servingLabel: '1', quantity: 1, grams: 100, nutrients: { kcal: 300, protein: 0, carbs: 0, fat: 0 }, loggedAt: '2026-11-24T12:00:00Z' });
+    const f = widgetModel(useStore.getState(), DAY, null, { now: Date.parse(`${DAY}T12:40:00`) });
+    if (f.kind !== 'day') throw new Error('expected the day');
+    expect(f.repeat).toEqual({ label: 'Repeat', spoken: "Repeat. Open the diary to repeat yesterday's lunch", uri: 'healthcal://diary?meal=lunch' });
+  });
+
+  it('nothing logged yet: the whole budget, said so, and the log button leads', () => {
+    const f = day();
+    expect(f.empty).toBe(true);
+    expect(f.kcal.figure).toBe('2,160');
+    expect(f.kcal.eatenLine).toBe('Nothing logged yet');
+    expect(f.kcal.spoken).toBe('2,160 kilocalories left. Nothing logged yet, a 2,160 kilocalorie budget. Open Today');
+    expect(dayTexts(f).empty).toBe(true);
+  });
+
+  it('the taller sizes: the macros against their goals, the week from Monday, the streak and the meals', () => {
+    useStore.getState().upsert('foodEntries', { date: '2026-11-23', meal: 'lunch', name: 'A', source: 'custom', verified: false, servingLabel: '1', quantity: 1, grams: 100, nutrients: { kcal: 2500, protein: 0, carbs: 0, fat: 0 }, loggedAt: '2026-11-23T12:00:00Z' });
+    useStore.getState().upsert('foodEntries', { date: DAY, meal: 'breakfast', name: 'B', source: 'custom', verified: false, servingLabel: '1', quantity: 1, grams: 100, nutrients: { kcal: 446, protein: 22, carbs: 60, fat: 14 }, loggedAt: `${DAY}T08:00:00Z` });
+    const f = widgetModel(useStore.getState(), DAY, null, { extras: true });
+    if (f.kind !== 'day') throw new Error('expected the day');
+    const today = computeDayFromStore(useStore.getState(), DAY)!;
+    expect(f.macros?.map((m) => m.value)).toEqual([`22 / ${today.macros.proteinG} g`, `60 / ${today.macros.carbsG} g`, `14 / ${today.macros.fatG} g`]);
+    expect(f.macros?.[0]).toMatchObject({ kind: 'reach', spoken: `Protein, 22 of ${today.macros.proteinG} grams` });
+    expect(f.week?.days.map((d) => d.state)).toEqual(['past', 'past', 'today', 'future', 'future', 'future', 'future']);
+    expect(f.week?.days[0]).toMatchObject({ letter: 'M', eaten: 2500, budget: 2160 });
+    expect(f.week?.spoken).toMatch(/^This week: Monday 2,500 of 2,160 kilocalories, above; Tuesday 0 of 2,160 kilocalories; Wednesday, today 446/);
+    // Monday and today logged, Tuesday bridged: the missed day bridged: two days logged.
+    expect(f.streak).toEqual({ figure: '2 days', word: 'logging streak', spoken: '2 days logging streak' });
+    expect(f.meals?.map((m) => m.value)).toEqual(['446 kcal', 'Add', 'Add', 'Add']);
+    expect(f.meals?.[1]).toMatchObject({ empty: true, uri: 'healthcal://food/search?meal=lunch' });
+    expect(f.meals?.[0].uri).toBe('healthcal://diary?meal=breakfast');
+    // The water widget and the plain day need none of it.
+    const plain = day();
+    expect([plain.macros, plain.week, plain.streak, plain.meals]).toEqual([null, null, null, null]);
   });
 });

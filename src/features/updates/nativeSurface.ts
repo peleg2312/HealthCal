@@ -10,7 +10,9 @@
  * peerDependencies), because autolinking builds those into the app too; plus every key of app.json
  * that goes into the native build (all but APP_KEYS_UPDATES_CARRY), runtimeVersion included, and
  * the source of local config plugins ("./plugins/...") and of the custom EAS build configs
- * (.eas/build/*.yml). Pure JavaScript packages (date-fns,
+ * (.eas/build/*.yml), and the native source of the app's own local Expo modules (modules/<name>:
+ * every file, by content, counted toward the platforms `nativePlatforms` reads from its folders and
+ * its expo-module.config.json). Pure JavaScript packages (date-fns,
  * zustand, fflate, ...) are left out: an update carries them. Image files named in app.json (icon,
  * splash) are hashed by path only: a new picture needs a new build to show, but cannot crash an
  * older one.
@@ -168,6 +170,37 @@ function buildConfigs(root: string): Record<string, string> {
   return out;
 }
 
+/** Every file under `dir`, relative to it, sorted. */
+function filesUnder(dir: string, base = ''): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(join(dir, base)).sort()) {
+    const rel = base ? `${base}/${name}` : name;
+    if (statSync(join(dir, rel)).isDirectory()) out.push(...filesUnder(dir, rel));
+    else out.push(rel);
+  }
+  return out;
+}
+
+/**
+ * The app's own local Expo modules (modules/<name>, linked by autolinking's default `nativeModulesDir`)
+ * that build into `platform`: each by the hash of all its files. Empty when there are none, so a
+ * platform with no local module keeps the surface it had before the folder existed.
+ */
+function localModules(root: string, platform: NativePlatform): Record<string, string> {
+  const dir = join(root, 'modules');
+  if (!existsSync(dir)) return {};
+  const out: Record<string, string> = {};
+  for (const name of readdirSync(dir).sort()) {
+    const mod = join(dir, name);
+    if (name.startsWith('.') || !statSync(mod).isDirectory() || !isNative(mod)) continue;
+    if (!nativePlatforms(mod).includes(platform)) continue;
+    const hash = createHash('sha256');
+    for (const f of filesUnder(mod)) hash.update(f).update('\0').update(readFileSync(join(mod, f))).update('\0');
+    out[name] = hash.digest('hex');
+  }
+  return out;
+}
+
 /** Where Node would find `name` from a package in `from` (nested node_modules first). */
 function resolvePackage(name: string, from: string): string | null {
   let dir = from;
@@ -214,7 +247,8 @@ export function nativeSurface(platform: NativePlatform, root: string = ROOT): Na
       .filter(([k]) => !(APP_KEYS_UPDATES_CARRY as readonly string[]).includes(k) && k !== other)
       .map(([k, v]) => [k, k === 'plugins' ? pluginsFor(root, v, platform) : v]),
   );
-  const surface = { runtimeVersion, packages, app, localPlugins: localPlugins(root, expo.plugins), buildConfigs: buildConfigs(root) };
+  const modules = localModules(root, platform);
+  const surface = { runtimeVersion, packages, app, localPlugins: localPlugins(root, expo.plugins), buildConfigs: buildConfigs(root), ...(Object.keys(modules).length ? { localModules: modules } : {}) };
   return { platform, runtimeVersion, packages, hash: createHash('sha256').update(stable(surface)).digest('hex').slice(0, 16) };
 }
 

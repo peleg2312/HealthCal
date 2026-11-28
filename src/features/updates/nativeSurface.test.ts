@@ -124,6 +124,22 @@ describe('the pieces', () => {
     expect(nativeSurface('android', root).hash).not.toBe(withConfig);
   });
 
+  it('a local Android-only Expo module (modules/<name>) changes the Android surface by its source and leaves the iPhone one alone', () => {
+    const root = mkdtempSync(join(tmpdir(), 'surface-'));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies: {} }));
+    writeFileSync(join(root, 'app.json'), JSON.stringify({ expo: { runtimeVersion: '1' } }));
+    const before = { android: nativeSurface('android', root).hash, ios: nativeSurface('ios', root).hash };
+    const mod = join(root, 'modules', 'thing');
+    mkdirSync(join(mod, 'android', 'src'), { recursive: true });
+    writeFileSync(join(mod, 'expo-module.config.json'), JSON.stringify({ platforms: ['android'] }));
+    writeFileSync(join(mod, 'android', 'src', 'Thing.kt'), 'class Thing');
+    const withModule = nativeSurface('android', root).hash;
+    expect(withModule).not.toBe(before.android);
+    expect(nativeSurface('ios', root).hash).toBe(before.ios);
+    writeFileSync(join(mod, 'android', 'src', 'Thing.kt'), 'class Thing2');
+    expect(nativeSurface('android', root).hash).not.toBe(withModule);
+  });
+
   it('an Android-only package, its plugin and its runtimeVersion change the Android surface and leave the iPhone one alone', () => {
     const root = mkdtempSync(join(tmpdir(), 'surface-'));
     const pkg = (name: string, folders: string[], files: string[] = []) => {

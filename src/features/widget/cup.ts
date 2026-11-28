@@ -42,6 +42,8 @@ export interface CupSpec {
   colors: CupColors;
   /** Pixels per dp, so the picture is drawn at the size it is shown (no scaling). */
   density?: number;
+  /** A day still to come: the empty cup outlined in a dashed line (`colors.edge` is then the dash colour). */
+  dashed?: boolean;
 }
 
 /** The room at each side of the cup: the brim line's overhang. */
@@ -96,11 +98,12 @@ export function cupSvg(spec: CupSpec): string {
     parts.push('</g>');
   }
 
-  // The outline: the sides and the round base, never the open top.
+  // The outline: the sides and the round base, never the open top (dashed for a day still to come).
   const e = EDGE / 2;
   const re = Math.max(0, r - e);
+  const dash = spec.dashed ? ' stroke-dasharray="2.5 2"' : '';
   parts.push(
-    `<path d="M${n(x0 + e)},${n(y0)} V${n(y1 - r)} A${n(re)},${n(re)} 0 0 0 ${n(x0 + r)},${n(y1 - e)} H${n(x1 - r)} A${n(re)},${n(re)} 0 0 0 ${n(x1 - e)},${n(y1 - r)} V${n(y0)}" fill="none" stroke="${esc(colors.edge)}" stroke-width="${EDGE}"/>`,
+    `<path d="M${n(x0 + e)},${n(y0)} V${n(y1 - r)} A${n(re)},${n(re)} 0 0 0 ${n(x0 + r)},${n(y1 - e)} H${n(x1 - r)} A${n(re)},${n(re)} 0 0 0 ${n(x1 - e)},${n(y1 - r)} V${n(y0)}" fill="none" stroke="${esc(colors.edge)}" stroke-width="${EDGE}"${dash}/>`,
   );
 
   if (state === 'over') {
@@ -113,4 +116,43 @@ export function cupSvg(spec: CupSpec): string {
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(box.width * density)}" height="${n(box.height * density)}" viewBox="0 0 ${n(box.width)} ${n(box.height)}">${parts.join('')}</svg>`;
+}
+
+export interface BarSpec {
+  /** The bar's track, in dp; the box is taller by `BAR_ROOM` above and below for the tick. */
+  width: number;
+  height: number;
+  value: number;
+  max: number;
+  kind: GoalKind;
+  colors: { fill: string; track: string; rim: string; warning: string };
+  density?: number;
+}
+
+/** Room above and below a bar's track for its tick. */
+export const BAR_ROOM = 3;
+
+/**
+ * A macro bar as SVG (the kit's `ProgressBar`, drawn as a picture): the track, a flat fill from the
+ * left and the level line's tick at its end. A limit past its goal fills amber to the end under a
+ * tick 1 px heavier; a goal to reach at or past it is full, with the taller, heavier end tick (the
+ * brim on a bar). Never amber for a reach goal.
+ */
+export function barSvg(spec: BarSpec): string {
+  const { width: w, height: h, value, max, kind, colors } = spec;
+  const density = spec.density && spec.density > 0 ? spec.density : 1;
+  const H = h + 2 * BAR_ROOM;
+  const ratio = fillRatio(value, max);
+  const state = goalState(value, max, kind);
+  const y0 = BAR_ROOM;
+  const parts: string[] = [`<rect x="0" y="${n(y0)}" width="${n(w)}" height="${n(h)}" rx="1.5" fill="${esc(colors.track)}"/>`];
+  if (ratio > 0) {
+    const fillW = Math.max(2, ratio * w);
+    parts.push(`<rect x="0" y="${n(y0)}" width="${n(fillW)}" height="${n(h)}" rx="1.5" fill="${esc(state === 'over' ? colors.warning : colors.fill)}"/>`);
+    const heavy = state === 'over' ? 3.5 : state === 'reached' ? 4 : 2.5;
+    const tall = state === 'reached' ? H : h + 4;
+    const x = Math.min(w - heavy, Math.max(0, fillW - heavy / 2));
+    parts.push(`<rect x="${n(x)}" y="${n((H - tall) / 2)}" width="${n(heavy)}" height="${n(tall)}" fill="${esc(colors.rim)}"/>`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w * density)}" height="${n(H * density)}" viewBox="0 0 ${n(w)} ${n(H)}">${parts.join('')}</svg>`;
 }

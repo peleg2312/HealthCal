@@ -1,240 +1,302 @@
 /**
- * The widget's layout at the sizes a launcher gives it on a 412 dp phone and at every font size the
- * phone offers: every line fits its box at the size it is drawn, a number never leaves its unit, the
- * halves fit the height, and what does not fit goes whole, in order.
+ * The widgets' layouts at every size a launcher gives them, from 2 x 1 to 4 x 4, on four phones'
+ * grids, at the font sizes 100%, 115%, 130% and 200%: every line fits its box at the size it is drawn
+ * (nothing is ever cut), the parts fit the height, and taller sizes show more.
  *
- * Sizes in dp for a 412 dp wide phone (a Pixel at its default display size, the launcher's 5 columns),
- * scaled from the owner's Pixel 10, whose screenshot shows a 4 x 2 widget drawn at 265 x 176 dp on a
- * 370 dp wide screen: a column is about 74 dp and a row about 98 dp, so 4 x 2 is 295 x 196. A Pixel
- * row (about 96 dp) is shorter than the widget's least height (minHeight 110 dp, which minResizeHeight
- * defaults to), so the launcher never makes it one row there; one row is 110 dp where a launcher's
- * rows allow it, and that is the 4 x 1 here. A 96 dp row is checked too, below the least size.
+ * The grids, in dp for n columns and m rows:
+ * - Android's sizing guide, portrait: (73n − 16) x (118m − 16), the narrowest common cells.
+ * - A 412 dp phone (a Pixel at its default display size, 5 columns): 74n − 1 x 98m (4 x 2 is 295 x 196).
+ * - The owner's Pixel 10, from its screenshot: 66.25n x 88m (4 x 2 is 265 x 176).
+ * - A Pixel's launcher as the expert's mock-ups measured it: 90.5n x 106m (4 x 2 is 362 x 212).
+ * - Android's guide, landscape: (142n − 15) x (66m − 15), wide and short (two rows and up).
+ * The day widget's least size is 2 x 2 (minHeight 110 dp), the water widget's 2 x 1 (40 dp).
  */
 import { describe, expect, it } from 'vitest';
 
-import { defaultGlass, waterOfGoal } from '@/features/today/volume';
-import { formatNumber } from '@/lib/units';
+import { defaultGlass, formatWaterLeft, waterOfGoal } from '@/features/today/volume';
+import { formatNumber, formatVolume } from '@/lib/units';
 import type { UnitSystem } from '@/types';
 
-import { cupBox } from './cup';
-import { spToDp } from './fontScale';
-import { textWidth } from './fonts';
-import { FIGURE_SIZES, messageLayout, ROOM, TYPE, widgetLayout, type WidgetLayout, type WidgetTexts } from './layout';
-import { addedCaption, eatenLine, glassLabel, kcalWord, NOT_SAVED_LINE, NOT_SAVED_TITLE, OPEN_LINE, OPEN_TITLE, SETUP_LINE, SETUP_TITLE, UNDO_WORD, waterCaption, widgetDate } from './words';
+import {
+  DAY_MIN_WIDTH,
+  dayLayout,
+  glanceLayout,
+  messageLayout,
+  todayLayout,
+  waterLayout,
+  type DayLayout,
+  type DayTexts,
+  type GlanceTexts,
+  type LineBox,
+  type WaterTexts,
+} from './layout';
+import { waterParts } from './model';
+import * as W from './words';
 
-const SCALES = [0.85, 1, 1.15, 1.3, 1.5, 1.8, 2];
+const SCALES = [1, 1.15, 1.3, 2];
 
-const SIZES: Record<string, [number, number]> = {
-  '4x1': [295, 110],
-  '4x2': [295, 196],
-  '3x2': [219, 196],
-  '5x2': [371, 196],
+type Grid = (n: number, m: number) => [number, number];
+const GRIDS: Record<string, Grid> = {
+  guide: (n, m) => [73 * n - 16, 118 * m - 16],
+  '412 dp phone': (n, m) => [74 * n - 1, 98 * m],
+  "owner's Pixel 10": (n, m) => [66.25 * n, 88 * m],
+  'Pixel mock-up': (n, m) => [90.5 * n, 106 * m],
+  landscape: (n, m) => [142 * n - 15, 66 * m - 15],
 };
-const MORE: Record<string, [number, number]> = {
-  "4x2 as the owner's phone gave it": [265, 176],
-  'the least size (250 x 110)': [250, 110],
-};
+const COLS = [2, 3, 4];
+const ROWS = [1, 2, 3, 4];
+
+interface Day {
+  remaining: number;
+  eaten: number;
+  budget: number;
+  ml: number;
+  goal: number;
+  units?: UnitSystem;
+  added?: boolean;
+  empty?: boolean;
+  meal?: 'breakfast' | 'lunch' | 'dinner' | 'snack' | null;
+  streak?: number;
+}
+
+const glassOf = (units: UnitSystem) => defaultGlass(units === 'metric' ? [150, 250, 500] : [237, 355, 473]);
 
 /** The words for a day, built by the widget's own word functions. */
-function texts(o: { remaining: number; eaten: number; budget: number; ml: number; goal: number; units?: UnitSystem; added?: boolean }): WidgetTexts {
+function dayTexts(o: Day): DayTexts {
   const units = o.units ?? 'metric';
-  const glass = defaultGlass(units === 'metric' ? [150, 250, 500] : [237, 355, 473]);
+  const glass = glassOf(units);
+  const parts = waterParts(o.ml, o.goal, units);
+  const meal = o.meal === undefined ? 'breakfast' : o.meal;
   return {
-    date: widgetDate('2026-11-25').toUpperCase(),
+    header: W.HEADER_TODAY,
+    date: W.widgetDate('2026-11-25'),
     figure: formatNumber(Math.abs(o.remaining)),
-    word: kcalWord(o.remaining < 0),
-    eaten: eatenLine(o.eaten, o.budget),
-    water: waterOfGoal(o.ml, o.goal, units),
-    caption: o.added ? addedCaption(glass, units) : waterCaption(o.ml >= o.goal),
-    glass: glassLabel(glass, units),
-    undo: o.added ? UNDO_WORD : null,
+    word: W.kcalWord(o.remaining < 0),
+    eaten: o.empty ? W.NOTHING_LOGGED : W.eatenLine(o.eaten, o.budget),
+    ...parts,
+    waterWord: W.waterCaption(o.ml >= o.goal),
+    waterLine: waterOfGoal(o.ml, o.goal, units),
+    glass: o.added ? [W.undoLabel(glass, units), W.UNDO_WORD] : [W.glassLabel(glass, units)],
+    log: [W.logLabel(meal), W.LOG_SHORT],
+    search: W.SEARCH_WORD,
+    photo: W.PHOTO_WORD,
+    repeat: W.REPEAT_WORD,
+    empty: !!o.empty,
+    macros: [
+      { name: 'Protein', value: W.macroValue(62, 152) },
+      { name: 'Carbs', value: W.macroValue(140, 240) },
+      { name: 'Fat', value: W.macroValue(41, 70) },
+    ],
+    week: { letters: [...W.WEEK_LETTERS], today: 5 },
+    streak: o.streak === 0 ? null : { figure: W.streakFigure(o.streak ?? 33), word: W.STREAK_WORD },
+    meals: [
+      { name: 'Breakfast', value: W.mealValue(446) },
+      { name: 'Lunch', value: W.mealValue(773) },
+      { name: 'Dinner', value: W.mealValue(null) },
+      { name: 'Snacks', value: W.mealValue(null) },
+    ],
   };
 }
 
-/** The owner's screenshot: 2,239 kcal left, 782 eaten of 3,020, 213 ml of 2.9 L. */
-const OWNER = texts({ remaining: 2239, eaten: 782, budget: 3020, ml: 213, goal: 2900 });
-const DAYS: Record<string, WidgetTexts> = {
-  owner: OWNER,
-  'owner, a glass just added': texts({ remaining: 2239, eaten: 782, budget: 3020, ml: 463, goal: 2900, added: true }),
-  'the demo day': texts({ remaining: 941, eaten: 1219, budget: 2160, ml: 1480, goal: 3300 }),
-  'above the budget, water reached': texts({ remaining: -1130, eaten: 3290, budget: 2160, ml: 3380, goal: 3300 }),
-  'long figures': texts({ remaining: -9320, eaten: 11480, budget: 2160, ml: 999, goal: 3350, added: true }),
-  imperial: texts({ remaining: 941, eaten: 1219, budget: 2160, ml: 1183, goal: 3300, units: 'imperial', added: true }),
-};
-
-/** Every line the plan draws, with the room its place gives it: none may be wider. */
-function checkFits(L: WidgetLayout, t: WidgetTexts, width: number, height: number) {
-  const T = L.lines;
-  const inner = width - 2 * (L.pad + ROOM.border);
-  // The halves fit the height (the plan's sum, and the sum of its own parts).
-  expect(L.fits).toBe(true);
-  expect(L.used).toBeLessThanOrEqual(height);
-  const calRow = L.undo === 'beside' ? Math.max(L.calH, L.undoH) : L.calH;
-  expect(2 * (L.pad + ROOM.border) + calRow + (L.divider ? 2 * L.gap + 1 : L.gap) + L.waterH + ROOM.slack).toBeCloseTo(L.used, 6);
-  expect(L.calH).toBeCloseTo((L.date ? T.date.height : 0) + L.figureH + (L.eaten ? T.eaten.height : 0), 6);
-  expect(L.figureH).toBeGreaterThanOrEqual(T.figure.height);
-  expect(L.waterTextH).toBeCloseTo(T.water.height + T.caption.height, 6);
-  expect(L.waterH).toBeGreaterThanOrEqual(L.glass === 'beside' ? Math.max(L.waterTextH, L.glassH) : L.waterTextH + L.glassH);
-  // The cups stand inside their halves.
-  expect(cupBox(L.calCup.width, L.calCup.height).height).toBeLessThanOrEqual(L.calH + 1e-9);
-  if (L.waterCup) expect(cupBox(L.waterCupSize.width, L.waterCupSize.height).height).toBeLessThanOrEqual(L.waterTextH + 1e-9);
-
-  // The calorie column: beside the cup (and the Undo, when it is there).
-  expect(L.calTextW).toBeCloseTo(inner - cupBox(ROOM.calCup, 40).width - ROOM.cupGap - (L.undo === 'beside' ? L.undoW + ROOM.buttonGap : 0), 6);
-  const unitsW = L.units === 'inline' ? T.units.width : Math.max(T.kcal.width, T.word.width);
-  expect(T.figure.width + ROOM.unitGap + unitsW).toBeLessThanOrEqual(L.calTextW);
-  if (L.date) expect(T.date.width).toBeLessThanOrEqual(L.calTextW);
-  if (L.eaten) expect(T.eaten.width).toBeLessThanOrEqual(L.calTextW);
-
-  // The water figures and their label in their column; the glass (and the Undo) beside or under them.
-  expect(Math.max(T.water.width, T.caption.width)).toBeLessThanOrEqual(L.waterTextW);
-  const cupRoom = L.waterCup ? cupBox(ROOM.waterCup, 30).width + ROOM.cupGap : 0;
-  expect(L.glassW).toBeCloseTo(T.glass.width + 2 * (L.glassPad + ROOM.glassBorder), 6);
-  if (L.glass === 'beside') expect(cupRoom + L.waterTextW + ROOM.buttonGap + L.glassW).toBeCloseTo(inner, 6);
-  else expect((L.undo === 'glass' ? L.undoW + ROOM.buttonGap : 0) + L.glassW).toBeLessThanOrEqual(inner);
-  expect(L.glassH).toBeGreaterThanOrEqual(Math.max(ROOM.glassMinH, T.glass.height));
-  if (T.undo) expect(L.undoH).toBeGreaterThanOrEqual(Math.max(ROOM.undoMinH, T.undo.height));
-
-  // A number never leaves its unit: each of these is one line of its own, drawn whole.
-  expect(T.water.text).toBe(t.water);
-  expect(T.eaten.text).toBe(t.eaten);
-  expect(T.glass.text).toBe(t.glass);
-  expect(T.units.text).toBe(`kcal ${t.word}`);
-  // The Undo stays while a glass can be undone (at every size from the least one up).
-  expect(L.undo !== null).toBe(t.undo !== null);
+function glanceTexts(o: Day): GlanceTexts {
+  return { header: W.HEADER_CALORIES, figure: formatNumber(Math.abs(o.remaining)), units: `kcal ${W.kcalWord(o.remaining < 0)}`, of: W.ofBudget(o.budget) };
 }
 
-describe('widgetLayout: every size on a 412 dp phone, every font size', () => {
-  for (const [day, t] of Object.entries(DAYS)) {
-    for (const [name, [w, h]] of Object.entries({ ...SIZES, ...MORE })) {
-      it(`${day}, ${name}: no line is cut and none leaves its box`, () => {
-        for (const s of SCALES) {
-          const L = widgetLayout(w, h, s, t);
-          checkFits(L, t, w, h);
-          // Never smaller than the designed size (unless the phone's own size is), the figure from its own steps.
-          expect(L.scale).toBeGreaterThanOrEqual(Math.min(1, s));
-          expect(L.lines.water.size).toBe(Math.round(spToDp(TYPE.water, L.scale)));
-          expect(FIGURE_SIZES).toContain(L.lines.figure.size as (typeof FIGURE_SIZES)[number]);
+function waterTexts(o: Day): WaterTexts {
+  const units = o.units ?? 'metric';
+  const glass = glassOf(units);
+  const parts = waterParts(o.ml, o.goal, units);
+  return {
+    header: W.HEADER_WATER,
+    amount: parts.amount,
+    unit: parts.unit,
+    sub: [W.waterSubLine(parts.ofGoal, formatWaterLeft(o.ml, o.goal, units), o.ml >= o.goal), parts.ofGoal],
+    glass: o.added ? [W.undoLabel(glass, units), W.UNDO_WORD] : [W.glassLabel(glass, units)],
+  };
+}
+
+const DAYS: Record<string, Day> = {
+  'the demo day': { remaining: 941, eaten: 1219, budget: 2160, ml: 1480, goal: 3300 },
+  "the owner's day": { remaining: 2239, eaten: 782, budget: 3020, ml: 213, goal: 2900, meal: 'lunch' },
+  'a glass just added': { remaining: 941, eaten: 1219, budget: 2160, ml: 1730, goal: 3300, added: true },
+  'nothing logged yet, breakfast leads': { remaining: 2160, eaten: 0, budget: 2160, ml: 0, goal: 3300, empty: true },
+  'above the budget, water reached': { remaining: -1130, eaten: 3290, budget: 2160, ml: 3380, goal: 3300, meal: 'dinner' },
+  'imperial': { remaining: 941, eaten: 1219, budget: 2160, ml: 1183, goal: 3312, units: 'imperial', meal: null },
+  'long figures': { remaining: -9320, eaten: 11480, budget: 2160, ml: 12500, goal: 3300, streak: 412 },
+};
+
+/** Every line in its box, and the whole within the widget's height. */
+function expectWhole(lines: LineBox[], used: number, height: number, where: string) {
+  for (const l of lines) expect(l.width, `${where}: "${l.text}" ${l.width.toFixed(1)} in ${l.room.toFixed(1)}`).toBeLessThanOrEqual(l.room + 0.01);
+  expect(used, `${where}: ${used.toFixed(1)} of ${height}`).toBeLessThanOrEqual(height + 0.01);
+}
+
+describe('the day widget', () => {
+  for (const [grid, size] of Object.entries(GRIDS)) {
+    it(`fits whole at every size from its least to 4 x 4 and every font size: ${grid}`, () => {
+      for (const n of COLS) {
+        for (const m of ROWS) {
+          const [w, h] = size(n, m);
+          if (h < 110) continue; // below its least height the launcher never draws it
+          for (const s of SCALES) {
+            for (const [name, day] of Object.entries(DAYS)) {
+              const L = todayLayout(w, h, s, dayTexts(day), glanceTexts(day));
+              const where = `${grid} ${n} x ${m} (${w} x ${h}) at ${s}, ${name}`;
+              expect(L.fits, where).toBe(true);
+              expectWhole(L.lines, L.used, h, where);
+            }
+          }
         }
-      });
-    }
+      }
+    });
   }
 
-  it("keeps the phone's own font size on the 4 x 2, 3 x 2 and 5 x 2 at every step", () => {
-    for (const [w, h] of [SIZES['4x2'], SIZES['3x2'], SIZES['5x2']]) {
-      for (const s of SCALES) expect(widgetLayout(w, h, s, OWNER).scale).toBe(s);
-    }
+  it('4 x 2: the header, the figure with "eaten of", the water beside it and two 48 dp buttons', () => {
+    const L = dayLayout(362, 212, 1, dayTexts(DAYS['the demo day']))!;
+    expect(L.header?.title.text).toBe('Today');
+    expect(L.header?.date?.text).toBe('Wed, Nov 25');
+    expect(L.hero.figure.size).toBe(44);
+    expect(L.hero.eaten?.text).toBe('1,219 eaten of 2,160');
+    expect(L.hero.water).toBe('beside');
+    expect(L.actions.style).toBe('two');
+    expect(L.actions.buttons.map((b) => b.label.text)).toEqual(['+ 250 ml', 'Log breakfast']);
+    expect(L.actions.buttons.every((b) => b.h >= 48)).toBe(true);
+    expect(L.macros).toBeNull();
   });
 
-  it('a short widget steps the figure and then the text down rather than cut anything', () => {
-    const [w, h] = SIZES['4x1'];
-    expect(widgetLayout(w, h, 1, OWNER)).toMatchObject({ scale: 1, date: false, eaten: false });
-    expect(widgetLayout(w, h, 1.15, OWNER).lines.figure.size).toBeLessThan(30);
-    expect(widgetLayout(w, h, 2, OWNER).scale).toBeLessThan(2);
-  });
-});
-
-describe("the owner's widget (Pixel 10, font size a step or two up)", () => {
-  it('at the size it was drawn, 265 x 176 at 1.15: every part but the hairline, at the phone’s size', () => {
-    const L = widgetLayout(265, 176, 1.15, OWNER);
-    expect(L).toMatchObject({ scale: 1.15, date: true, eaten: true, divider: false, units: 'inline' });
-    expect(L.lines.figure.size).toBe(30);
-    // The "eaten of" line, cut in half before, has its whole line box under the figure.
-    expect(L.calH).toBeGreaterThanOrEqual(L.lines.date.height + L.lines.figure.height + L.lines.eaten.height);
-    // "213 ml of 2.9 L" whole on one line beside the glass, "Water" under it.
-    expect(L.glass).toBe('beside');
-    expect(L.waterTextW).toBeGreaterThanOrEqual(textWidth('213 ml of 2.9 L', 'numbers', 18));
+  it('nothing logged yet: the log button leads', () => {
+    const L = dayLayout(362, 212, 1, dayTexts(DAYS['nothing logged yet, breakfast leads']))!;
+    expect(L.actions.buttons.map((b) => b.key)).toEqual(['log', 'glass']);
+    expect(L.hero.eaten?.text).toBe('Nothing logged yet');
   });
 
-  it('4 x 2 on a 412 dp phone at 1.15 and 1.3: every part, the hairline too', () => {
-    for (const s of [1.15, 1.3]) {
-      const L = widgetLayout(295, 196, s, OWNER);
-      expect(L).toMatchObject({ scale: s, divider: true, date: true, eaten: true, units: 'inline', glass: 'beside' });
-    }
+  it('the Undo takes the glass button’s place, and its shorter word where the long one does not fit', () => {
+    const L = dayLayout(362, 212, 1, dayTexts(DAYS['a glass just added']))!;
+    expect(L.actions.buttons[0].label.text).toBe('Undo 250 ml');
+    const narrow = dayLayout(203, 220, 1, dayTexts(DAYS['a glass just added']))!;
+    expect(['Undo 250 ml', 'Undo']).toContain(narrow.actions.buttons[0].label.text);
   });
 
-  it('uses the width: "kcal left" stands on the figure’s line and the water figures take the room the glass leaves', () => {
-    const L = widgetLayout(295, 196, 1.15, OWNER);
-    const inner = 295 - 2 * (L.pad + ROOM.border);
-    expect(L.units).toBe('inline');
-    // The water column is everything the cup and the glass leave, not a fixed share.
-    expect(L.waterTextW + L.glassW + ROOM.buttonGap + (L.waterCup ? cupBox(ROOM.waterCup, 30).width + ROOM.cupGap : 0)).toBeCloseTo(inner, 6);
-    // The glass is as wide as its words and padding, no wider.
-    expect(L.glassW).toBeLessThan(inner / 3);
-  });
-});
-
-describe('what goes first', () => {
-  it('gives up the hairline, then the "eaten of" line, then the date, as the height shrinks', () => {
-    for (const s of [1, 1.15, 1.3]) {
-      const seen: string[] = [];
-      for (let h = 240; h >= 110; h -= 1) {
-        const L = widgetLayout(320, h, s, OWNER);
-        const state = [L.divider && 'hairline', L.eaten && 'eaten', L.date && 'date'].filter(Boolean).join(' ');
-        if (seen[seen.length - 1] !== state) seen.push(state);
-      }
-      expect(seen, `at ${s}`).toEqual(['hairline eaten date', 'eaten date', 'date', '']);
-    }
+  it('4 x 3 adds the macros, the week with the streak and the row of four; 4 x 4 adds the meals', () => {
+    const tall = dayLayout(362, 318, 1, dayTexts(DAYS['the demo day']))!;
+    expect(tall.macros).not.toBeNull();
+    expect(tall.week?.streak?.figure.text).toBe('33 days');
+    expect(tall.actions.style).toBe('four');
+    expect(tall.actions.buttons.map((b) => b.label.text)).toEqual(['+ 250 ml', 'Search', 'Photo', 'Repeat']);
+    expect(tall.actions.buttons.every((b) => b.h >= 48)).toBe(true);
+    expect(tall.meals).toBeNull();
+    const tallest = dayLayout(362, 424, 1, dayTexts(DAYS['the demo day']))!;
+    expect(tallest.meals?.cols.map((c) => c.value.text)).toEqual(['446 kcal', '773 kcal', 'Add', 'Add']);
+    // On the guide's narrow cells the row of four gives way to the two buttons before the week does.
+    const guide = dayLayout(276, 338, 1, dayTexts(DAYS['the demo day']))!;
+    expect(guide.macros).not.toBeNull();
+    expect(guide.week).not.toBeNull();
   });
 
-  it('never shows a later part without the earlier ones it outranks, for height', () => {
-    for (const s of SCALES) {
-      let last = 4;
-      for (let h = 260; h >= 110; h -= 2) {
-        const L = widgetLayout(371, h, s, OWNER);
-        const rank = (L.divider ? 1 : 0) + (L.eaten ? 1 : 0) + (L.date ? 1 : 0) + (L.date && L.eaten && L.divider ? 1 : 0);
-        expect(rank, `${h} dp at ${s}`).toBeLessThanOrEqual(last);
-        last = rank;
-        if (L.divider) expect(L.eaten && L.date).toBe(true);
-        if (L.eaten && L.scale === s && L.lines.figure.size === 30) expect(L.date).toBe(true);
-      }
-    }
-  });
-
-  it('for width: "kcal left" moves under "kcal", the glass narrows, the water cup goes, then the glass moves under the figures', () => {
-    expect(widgetLayout(371, 196, 1, OWNER)).toMatchObject({ units: 'inline', glass: 'beside', glassPad: 14, waterCup: true });
-    expect(widgetLayout(295, 196, 1.15, OWNER)).toMatchObject({ glass: 'beside', glassPad: 8, waterCup: true });
-    expect(widgetLayout(295, 196, 1.3, OWNER)).toMatchObject({ glass: 'beside', waterCup: false });
-    expect(widgetLayout(219, 196, 1.15, OWNER)).toMatchObject({ glass: 'under' });
-  });
-
-  it('puts the Undo beside the calorie half where the figure still fits, else beside the glass under the figures', () => {
-    const added = DAYS['owner, a glass just added'];
-    expect(widgetLayout(295, 196, 1, added).undo).toBe('beside');
-    expect(widgetLayout(219, 196, 1.15, added)).toMatchObject({ undo: 'glass', glass: 'under' });
-  });
-
-  it('below the least size, leaves the Undo out before anything is cut', () => {
-    const L = widgetLayout(295, 96, 1.3, DAYS['owner, a glass just added']);
+  it('at a large font size what is given up goes whole, never cut', () => {
+    const L = dayLayout(362, 212, 2, dayTexts(DAYS['the demo day']))!;
     expect(L.fits).toBe(true);
-    expect(L.undo).toBeNull();
-    expect(L.used).toBeLessThanOrEqual(96);
+    for (const b of L.actions.buttons) expect(b.h).toBeGreaterThanOrEqual(48);
   });
 
-  it('marks a size no plan fits (far below the least size) as not fitting', () => {
-    expect(widgetLayout(150, 60, 1, OWNER).fits).toBe(false);
+  it('wide and short (sideways): the two buttons stand beside the figures', () => {
+    const L = dayLayout(553, 117, 1, dayTexts(DAYS['the demo day']))!;
+    expect(L.actions.style).toBe('beside');
+  });
+
+  it('narrower than the day: the calories glance', () => {
+    expect(dayLayout(DAY_MIN_WIDTH - 1, 220, 1, dayTexts(DAYS['the demo day']))).toBeNull();
+    const G = todayLayout(130, 220, 1, dayTexts(DAYS['the demo day']), glanceTexts(DAYS['the demo day']));
+    expect(G.kind).toBe('glance');
+    if (G.kind !== 'glance') return;
+    expect(G.header?.title.text).toBe('Calories');
+    expect(G.units.text).toBe('kcal left');
+    expect(G.of?.text).toBe('of 2,160');
+    expect(G.cup).not.toBeNull();
+    // Below its least size it is drawn sparest, marked as not fitting.
+    expect(glanceLayout(60, 60, 1, glanceTexts(DAYS['the demo day'])).fits).toBe(false);
   });
 });
 
-describe('messageLayout', () => {
-  const messages: [string, string][] = [
-    [SETUP_TITLE, SETUP_LINE],
-    [OPEN_TITLE, OPEN_LINE],
-    [NOT_SAVED_TITLE, NOT_SAVED_LINE],
-  ];
+describe('the water widget', () => {
+  for (const [grid, size] of Object.entries(GRIDS)) {
+    it(`fits whole at every size from 2 x 1 to 4 x 4 and every font size: ${grid}`, () => {
+      for (const n of COLS) {
+        for (const m of ROWS) {
+          const [w, h] = size(n, m);
+          if (h < 60) continue; // a landscape row is shorter than any 48 dp button with its card
+          for (const s of SCALES) {
+            for (const [name, day] of Object.entries(DAYS)) {
+              const L = waterLayout(w, h, s, waterTexts(day));
+              const where = `${grid} ${n} x ${m} (${w} x ${h}) at ${s}, ${name}`;
+              expect(L.fits, where).toBe(true);
+              expect(L.button.h, where).toBeGreaterThanOrEqual(48);
+              expectWhole(L.lines, L.used, h, where);
+            }
+          }
+        }
+      }
+    });
+  }
 
-  it('breaks each message into lines that fit, at every size and font size', () => {
-    for (const [title, line] of messages) {
-      for (const [w, h] of [...Object.values(SIZES), ...Object.values(MORE)]) {
-        for (const s of SCALES) {
-          const M = messageLayout(w, h, s, title, line);
-          expect(M.fits, `${title} ${w}x${h} at ${s}`).toBe(true);
-          for (const b of [...M.title, ...M.line]) expect(b.width).toBeLessThanOrEqual(M.textW);
-          expect(M.title.map((b) => b.text).join(' ')).toBe(title);
-          expect(M.line.map((b) => b.text).join(' ')).toBe(line);
-          expect(M.scale).toBeGreaterThanOrEqual(Math.min(1, s));
+  it('2 x 2: the header, the cup with "1.48 L" and "of 3.3 L · 1.82 L left", the glass across the foot', () => {
+    const L = waterLayout(181, 212, 1, waterTexts(DAYS['the demo day']));
+    expect(L.style).toBe('tall');
+    expect(L.header?.title.text).toBe('Water');
+    expect(L.cup).not.toBeNull();
+    expect(`${L.amount.text} ${L.unit.text}`).toBe('1.48 L');
+    expect(L.sub?.text).toBe('of 3.3 L · 1.82 L left');
+    expect(L.button.label.text).toBe('+ 250 ml');
+  });
+
+  it('2 x 1: one row, the glass kept whole, the figures and the cup given up first', () => {
+    const L = waterLayout(181, 106, 1, waterTexts(DAYS['the demo day']));
+    expect(L.style).toBe('row');
+    expect(L.figures).toBe(true);
+    expect(L.button.label.text).toBe('+ 250 ml');
+    const owner = waterLayout(132.5, 88, 1, waterTexts(DAYS['the demo day']));
+    expect(owner.fits).toBe(true);
+    expect(owner.button.label.text).toBe('+ 250 ml');
+  });
+
+  it('a reached goal is said plainly in the line under the amount', () => {
+    const L = waterLayout(240, 212, 1, waterTexts(DAYS['above the budget, water reached']));
+    expect(L.sub?.text).toBe('of 3.3 L · goal reached');
+    // Narrower, the cup stays and the line is the short one: the brim line says the goal is reached.
+    expect(waterLayout(181, 212, 1, waterTexts(DAYS['above the budget, water reached'])).sub?.text).toBe('of 3.3 L');
+  });
+});
+
+describe('the message', () => {
+  it('fits with its button where there is room, and without it on one row', () => {
+    for (const [w, h] of [
+      [362, 212],
+      [265, 176],
+      [132.5, 176],
+      [181, 106],
+      [132.5, 88],
+    ] as const) {
+      for (const s of SCALES) {
+        for (const [title, line, button] of [
+          [W.SETUP_TITLE, W.SETUP_LINE, W.SETUP_BUTTON],
+          [W.OPEN_TITLE, W.OPEN_LINE, W.OPEN_BUTTON],
+          [W.NOT_SAVED_TITLE, W.NOT_SAVED_LINE, W.OPEN_BUTTON],
+        ]) {
+          const M = messageLayout(w, h, s, title, line, button);
+          expect(M.fits, `${w} x ${h} at ${s}: ${title}`).toBe(true);
+          expectWhole(M.lines, M.used, h, `${w} x ${h} at ${s}: ${title}`);
         }
       }
     }
+    expect(messageLayout(362, 212, 1, W.SETUP_TITLE, W.SETUP_LINE, W.SETUP_BUTTON).button?.label.text).toBe('Set up');
+  });
+});
+
+describe('the words the layout measures', () => {
+  it('keep a volume whole on one line ("1.48 of 3.3 L" is one box)', () => {
+    expect(waterOfGoal(1480, 3300, 'metric')).toBe('1.48 of 3.3 L');
+    expect(formatVolume(355, 'imperial')).toBe('12 fl oz');
+    const L: DayLayout = dayLayout(276, 220, 1, dayTexts(DAYS['the demo day']))!;
+    if (L.under) expect(L.under.line.text).toBe('1.48 of 3.3 L');
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { lightColors } from '@/theme/tokens';
 
-import { CUP_TOP, cupBox, cupSvg, type CupSpec } from './cup';
+import { barSvg, CUP_TOP, cupBox, cupSvg, type CupSpec } from './cup';
 
 const colors = { fill: lightColors.calories, empty: lightColors.vesselEmpty, edge: lightColors.vesselEdge, rim: lightColors.rim, headroom: lightColors.headroom, warning: lightColors.warning };
 const spec = (o: Partial<CupSpec>): CupSpec => ({ width: 30, height: 60, value: 0, max: 2000, kind: 'limit', colors, ...o });
@@ -62,5 +62,32 @@ describe('cupSvg', () => {
   it('is drawn at the size it is shown, in pixels', () => {
     const svg = cupSvg(spec({ value: 1000, density: 2.625 }));
     expect(svg).toMatch(/^<svg [^>]*width="94.5" height="168" viewBox="0 0 36 64"/);
+  });
+});
+
+describe('barSvg', () => {
+  const colors = { fill: '#B43872', track: '#ECE3D6', rim: '#211913', warning: '#C98100' };
+  it('a flat fill from the left with the level line’s tick at its end', () => {
+    const svg = barSvg({ width: 100, height: 6, value: 62, max: 152, kind: 'reach', colors });
+    expect(svg).toContain('fill="#B43872"');
+    expect(svg).toContain('fill="#211913"');
+    expect(svg).not.toContain('#C98100');
+  });
+  it('a limit past its goal fills amber under a heavier tick; a reach goal never turns amber', () => {
+    expect(barSvg({ width: 100, height: 6, value: 90, max: 70, kind: 'limit', colors })).toContain('fill="#C98100"');
+    const reached = barSvg({ width: 100, height: 6, value: 200, max: 152, kind: 'reach', colors });
+    expect(reached).not.toContain('#C98100');
+    expect(reached).toContain('width="4" height="12"');
+  });
+  it('nothing yet: the track alone', () => {
+    expect(barSvg({ width: 100, height: 6, value: 0, max: 70, kind: 'limit', colors })).not.toContain('#B43872');
+  });
+});
+
+describe('a day still to come', () => {
+  it('is the empty cup outlined in a dashed line', () => {
+    const svg = cupSvg({ width: 14, height: 18, value: 0, max: 1, kind: 'limit', dashed: true, colors: { fill: '#E2683F', empty: '#FFFCF8', edge: '#8E8273', rim: '#211913', headroom: '#14876C', warning: '#C98100' } });
+    expect(svg).toContain('stroke-dasharray');
+    expect(svg).not.toContain('#E2683F');
   });
 });

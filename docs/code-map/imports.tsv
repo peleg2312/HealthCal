@@ -733,34 +733,44 @@ src/features/updates/rules.ts	src/features/today/backToToday.ts	src/lib/dates.ts
 src/features/updates/updater.test.ts	src/features/today/backToToday.ts	src/features/updates/fake.ts	src/features/updates/rules.ts	src/features/updates/updater.ts
 src/features/updates/updater.ts	src/features/today/backToToday.ts	src/features/updates/port.ts	src/features/updates/rules.ts	src/types/index.ts
 src/features/updates/updates.ts	src/features/health-sync/store.ts	src/features/updates/fake.ts	src/features/updates/platform.native.ts	src/features/updates/platform.ts	src/features/updates/port.ts	src/features/updates/rules.ts	src/features/updates/updater.ts	src/lib/dates.ts	src/services/sync.ts	src/store/index.ts	src/store/persistence.ts	src/theme/index.tsx	src/theme/resolve.ts	src/theme/tokens.ts	src/ui/Sheet.tsx	src/ui/index.ts
-src/features/widget/TodayWidget.tsx	src/features/widget/cup.ts	src/features/widget/fonts.ts	src/features/widget/layout.ts	src/features/widget/model.ts	src/features/widget/name.ts	src/features/widget/task.ts	src/theme/resolve.ts	src/theme/tokens.ts
-src/features/widget/WidgetRow.tsx	src/features/settings/components.tsx	src/features/widget/pin.android.ts	src/features/widget/pin.ts	src/features/widget/words.ts	src/theme/index.tsx	src/ui/List.tsx	src/ui/Toast.tsx	src/ui/index.ts
+src/features/widget/TodayWidget.tsx	src/features/widget/colors.ts	src/features/widget/cup.ts	src/features/widget/draw.tsx	src/features/widget/layout.ts	src/features/widget/model.ts	src/features/widget/name.ts	src/features/widget/task.ts
+src/features/widget/WaterWidget.tsx	src/features/widget/TodayWidget.tsx	src/features/widget/colors.ts	src/features/widget/draw.tsx	src/features/widget/layout.ts	src/features/widget/model.ts	src/features/widget/name.ts	src/features/widget/task.ts
+src/features/widget/WidgetRow.tsx	src/features/settings/components.tsx	src/features/widget/colors.ts	src/features/widget/colourChoice.ts	src/features/widget/name.ts	src/features/widget/pin.android.ts	src/features/widget/pin.ts	src/features/widget/systemColors.android.ts	src/features/widget/systemColors.ts	src/features/widget/words.ts	src/theme/index.tsx	src/ui/List.tsx	src/ui/Sheet.tsx	src/ui/Toast.tsx	src/ui/index.ts
+src/features/widget/colors.test.ts	src/features/widget/colors.ts	src/features/widget/colourChoice.ts	src/theme/contrast.ts	src/theme/resolve.ts	src/theme/tokens.ts
+src/features/widget/colors.ts	src/theme/contrast.ts	src/theme/resolve.ts	src/theme/tokens.ts
+src/features/widget/colourChoice.ts	src/features/widget/colors.ts
 src/features/widget/cup.test.ts	src/features/widget/cup.ts	src/theme/tokens.ts
 src/features/widget/cup.ts	src/theme/tokens.ts	src/ui/vesselLayout.ts
+src/features/widget/draw.tsx	src/features/widget/colors.ts	src/features/widget/cup.ts	src/features/widget/fonts.ts	src/features/widget/glyphs.ts	src/features/widget/layout.ts	src/theme/tokens.ts
 src/features/widget/fontScale.test.ts	src/features/widget/fontScale.ts
 src/features/widget/fontScale.ts
 src/features/widget/fonts.test.ts	src/features/widget/fonts.ts
 src/features/widget/fonts.ts
 src/features/widget/glass.test.ts	src/features/food/oneTap.ts	src/features/widget/glass.ts	src/store/index.ts	src/types/index.ts
 src/features/widget/glass.ts	src/features/food/oneTap.ts	src/features/today/glass.ts	src/store/index.ts	src/types/index.ts
+src/features/widget/glyphs.test.ts	src/features/widget/glyphs.ts
+src/features/widget/glyphs.ts
 src/features/widget/imports.test.ts
-src/features/widget/layout.test.ts	src/features/today/volume.ts	src/features/widget/cup.ts	src/features/widget/fontScale.ts	src/features/widget/fonts.ts	src/features/widget/layout.ts	src/features/widget/words.ts	src/lib/units.ts	src/types/index.ts
+src/features/widget/layout.test.ts	src/features/today/volume.ts	src/features/widget/layout.ts	src/features/widget/model.ts	src/features/widget/words.ts	src/lib/units.ts	src/types/index.ts
 src/features/widget/layout.ts	src/features/widget/cup.ts	src/features/widget/fontScale.ts	src/features/widget/fonts.ts
 src/features/widget/midnight.ts
 src/features/widget/model.test.ts	src/features/widget/model.ts	src/store/index.ts	src/store/selectors.ts	src/types/index.ts
-src/features/widget/model.ts	src/features/today/volume.ts	src/features/widget/glass.ts	src/features/widget/layout.ts	src/features/widget/words.ts	src/lib/units.ts	src/store/index.ts	src/store/selectors.ts	src/theme/resolve.ts	src/types/index.ts
-src/features/widget/name.ts
+src/features/widget/model.ts	src/features/drinks/via.ts	src/features/settings/reminderPlanner.ts	src/features/today/volume.ts	src/features/widget/glass.ts	src/features/widget/layout.ts	src/features/widget/name.ts	src/features/widget/words.ts	src/lib/dates.ts	src/lib/nutrition.ts	src/lib/units.ts	src/store/index.ts	src/store/selectors.ts	src/theme/resolve.ts	src/types/index.ts
+src/features/widget/name.ts	src/types/index.ts
 src/features/widget/pin.android.ts	src/features/widget/name.ts
 src/features/widget/pin.ts
-src/features/widget/refresh.android.ts	src/features/widget/TodayWidget.tsx	src/features/widget/midnight.ts	src/features/widget/name.ts	src/features/widget/task.ts	src/store/index.ts	src/store/persistence.ts
+src/features/widget/refresh.android.ts	src/features/widget/colourChoice.ts	src/features/widget/midnight.ts	src/features/widget/name.ts	src/features/widget/task.ts	src/features/widget/widgets.tsx	src/store/index.ts	src/store/persistence.ts
 src/features/widget/refresh.ts
 src/features/widget/register.android.ts	src/features/widget/taskHandler.tsx
 src/features/widget/register.ts
-src/features/widget/task.test.ts	src/features/widget/glass.ts	src/features/widget/name.ts	src/features/widget/task.ts	src/store/index.ts	src/store/persistence.ts	src/types/index.ts
-src/features/widget/task.ts	src/features/widget/glass.ts	src/features/widget/model.ts	src/features/widget/name.ts	src/features/widget/words.ts	src/lib/dates.ts	src/store/index.ts	src/store/persistence.ts
-src/features/widget/taskHandler.tsx	src/features/widget/TodayWidget.tsx	src/features/widget/refresh.android.ts	src/features/widget/refresh.ts	src/features/widget/task.ts	src/store/persistence.ts
+src/features/widget/systemColors.android.ts	src/features/widget/colors.ts
+src/features/widget/systemColors.ts	src/features/widget/colors.ts
+src/features/widget/task.test.ts	src/features/widget/colourChoice.ts	src/features/widget/glass.ts	src/features/widget/name.ts	src/features/widget/task.ts	src/store/index.ts	src/store/persistence.ts	src/types/index.ts
+src/features/widget/task.ts	src/features/widget/colors.ts	src/features/widget/colourChoice.ts	src/features/widget/glass.ts	src/features/widget/model.ts	src/features/widget/name.ts	src/features/widget/systemColors.android.ts	src/features/widget/systemColors.ts	src/features/widget/words.ts	src/lib/dates.ts	src/store/index.ts	src/store/persistence.ts
+src/features/widget/taskHandler.tsx	src/features/widget/refresh.android.ts	src/features/widget/refresh.ts	src/features/widget/task.ts	src/features/widget/widgets.tsx	src/store/persistence.ts
+src/features/widget/widgets.tsx	src/features/widget/TodayWidget.tsx	src/features/widget/WaterWidget.tsx	src/features/widget/name.ts	src/features/widget/task.ts
 src/features/widget/words.test.ts	src/features/widget/words.ts
-src/features/widget/words.ts	src/lib/dates.ts	src/lib/spokenUnits.ts	src/lib/units.ts	src/types/index.ts
+src/features/widget/words.ts	src/lib/dates.ts	src/lib/nutrition.ts	src/lib/spokenUnits.ts	src/lib/units.ts	src/types/index.ts
 src/lib/bidi.test.ts	src/lib/bidi.ts	src/lib/text.ts
 src/lib/bidi.ts
 src/lib/body.test.ts	src/lib/body.ts
