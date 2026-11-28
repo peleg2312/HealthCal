@@ -136,7 +136,12 @@ name: Home-screen widget
     id: water-entry-1
 - takeScreenshot: 86-water-after-cold-glass
 
-# The second widget: Profile > "Water widget" asks the launcher to place it.
+# The second widget: Profile > "Water widget" asks the launcher to place it. Back to Today first (Water is open).
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      id: today-energy
+    timeout: 30000
 - tapOn:
     id: today-profile
 - scrollUntilVisible:
