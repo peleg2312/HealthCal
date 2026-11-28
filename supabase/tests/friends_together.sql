@@ -270,6 +270,55 @@ begin
   if public.together_set_target(pg_temp.id('circle'), 300) <> 'not_member' then raise exception 'an invitee changes the goal'; end if;
 end $$;
 
+-- ------------------------------------------------ circles: the total is every member's minutes
+-- The cup is the sum of every joined member's minutes for the week, the same for each member who
+-- reads it, whichever member sent first, also for a member whose phone is already in next week
+-- (a time zone ahead: their last_minutes are this week) or still on a week before (nothing).
+do $$
+declare
+  w date := pg_temp.week();
+  t integer;
+  who text;
+  expected integer;
+begin
+  -- Dot joined above and sent nothing; now Dot's phone sends 70 this week.
+  perform pg_temp.act_as(pg_temp.kept('dot'));
+  if public.social_signals_publish(pg_temp.signals(70, 25, '{}')) <> 'ok' then raise exception 'Dot publishes'; end if;
+  reset role;
+  select sum(s.minutes) into expected from public.social_signals s
+    join public.together_members m on m.user_id = s.user_id and m.goal_id = pg_temp.id('circle') and m.status = 'joined';
+  if expected <> 260 then raise exception 'the members sent %, not 100 + 90 + 70', expected; end if;
+  set role authenticated;
+  foreach who in array array['ann', 'bob', 'dot'] loop
+    perform pg_temp.act_as(pg_temp.kept(who));
+    t := (public.friends_overview() -> 'together' -> 0 ->> 'total')::integer;
+    if t <> expected then raise exception '% reads a total of %, not every member''s minutes summed (%)', who, t, expected; end if;
+  end loop;
+
+  -- Dot's phone is already on next Monday: its last week is this week.
+  reset role;
+  update public.social_signals set week = w + 7, minutes = 5, last_minutes = 70 where user_id = pg_temp.id('dot');
+  set role authenticated;
+  perform pg_temp.act_as(pg_temp.kept('ann'));
+  t := (public.friends_overview() -> 'together' -> 0 ->> 'total')::integer;
+  if t <> 260 then raise exception 'a member a week ahead: total %', t; end if;
+
+  -- Dot's phone last sent on a week before: Dot adds nothing this week, and its minutes count for last week.
+  reset role;
+  update public.social_signals set week = w - 7, minutes = 70, last_minutes = 0 where user_id = pg_temp.id('dot');
+  set role authenticated;
+  perform pg_temp.act_as(pg_temp.kept('bob'));
+  if (public.friends_overview() -> 'together' -> 0 ->> 'total')::integer <> 190 then raise exception 'a stale week counted'; end if;
+  if (public.friends_overview() -> 'together' -> 0 -> 'last_week' ->> 'total')::integer <> 40 + 10 + 70 then
+    raise exception 'last week with a stale member: %', public.friends_overview() -> 'together' -> 0 -> 'last_week';
+  end if;
+
+  -- Back as the blocks below expect: Dot has sent nothing.
+  reset role;
+  delete from public.social_signals where user_id = pg_temp.id('dot');
+  set role authenticated;
+end $$;
+
 -- ------------------------------------------------ days circles and minors
 do $$
 declare

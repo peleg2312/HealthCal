@@ -3197,7 +3197,7 @@ src/services/friends.ts	removeFriend	2	src/app/friends/friend.tsx	src/app/friend
 src/services/friends.ts	requestFriend	1	src/app/friends/add.tsx
 src/services/friends.ts	respondToBuddy	1	src/features/friends/BuddyParts.tsx
 src/services/friends.ts	respondToRequest	2	src/app/friends/index.tsx	src/services/friends.test.ts
-src/services/friends.ts	respondToTogether	1	src/features/friends/TogetherParts.tsx
+src/services/friends.ts	respondToTogether	2	src/features/friends/TogetherParts.tsx	src/services/friendsTogether.test.ts
 src/services/friends.ts	sendNote	2	src/features/friends/BuddyParts.tsx	src/services/friendsTogether.test.ts
 src/services/friends.ts	setFriendMealPrefs	2	src/app/friends/friend.tsx	src/services/friends.test.ts
 src/services/friends.ts	setFriendNotes	2	src/app/friends/friend.tsx	src/services/friendsTogether.test.ts

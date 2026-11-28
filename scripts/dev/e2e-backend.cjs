@@ -428,6 +428,15 @@ async function friendsTogether(browser, buildSeed) {
   const joined = await friendsApi(lea.d, 'respondToTogether', started?.value?.id, true);
   await friendsApi(mo.d, 'refreshFriends');
   const declined = await friendsApi(mo.d, 'respondToTogether', started?.value?.id, false);
+  // Joining sends this phone's minutes; the overview it is left with must count them, with no reload of its own.
+  srv = await server();
+  const joinedTotal = (await friendsOverview(lea.d))?.together?.[0]?.total;
+  const everyone = [kai, lea].reduce((n, p) => n + (srv.signals[p.id]?.minutes || 0), 0);
+  check(
+    'together: right after joining, the circle total is every member’s active minutes for the week summed',
+    !!srv.signals[kai.id] && !!srv.signals[lea.id] && joinedTotal === everyone && everyone > (srv.signals[kai.id]?.minutes || 0),
+    `total ${joinedTotal}, members sent ${[kai, lea].map((p) => srv.signals[p.id]?.minutes).join(' + ')}`,
+  );
   check(
     'together: a circle is started, its invitation names who asked, one friend joins and one declines',
     started?.ok && invite?.from?.displayName === 'Kai' && invite?.kind === 'minutes' && joined?.value === 'joined' && declined?.value === 'declined',
@@ -627,6 +636,13 @@ async function friendsTogetherScreens(browser, buildSeed) {
   const L = lea.d;
   const visible = (d, id) => d.page.getByTestId(id).first().isVisible().catch(() => false);
   const waitFor = (d, id, timeout = 15000) => d.page.getByTestId(id).first().waitFor({ state: 'visible', timeout }).then(() => true).catch(() => false);
+  // Escape closes a sheet by stepping back over its history entry: wait for that step before the next page.goto,
+  // or the step back aborts the new page or lands after it.
+  const closeSheet = async (d) => {
+    await d.page.keyboard.press('Escape');
+    await d.page.getByTestId('sheet-backdrop').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+    await d.page.waitForTimeout(500);
+  };
   try {
     // Kai starts a circle with Lea from Friends.
     await K.go('/friends');
@@ -655,6 +671,14 @@ async function friendsTogetherScreens(browser, buildSeed) {
     const total = card ? await L.text('together-total') : '';
     const line = card ? await L.text('together-line') : '';
     const cardText = card ? (await L.page.getByTestId('together-card').first().innerText()).replace(/\s+/g, ' ') : '';
+    srv = await server();
+    const sum = [kai, lea].reduce((n, p) => n + (srv.signals[p.id]?.minutes || 0), 0);
+    const shown = Number((total.match(/^([\d,]+) of/) || [])[1]?.replace(/,/g, ''));
+    check(
+      'together screens: the card’s total is every member’s active minutes for the week summed',
+      !!srv.signals[kai.id] && !!srv.signals[lea.id] && shown === sum,
+      `${total} | members sent ${[kai, lea].map((p) => srv.signals[p.id]?.minutes).join(' + ')} = ${sum}`,
+    );
     check(
       'together screens: Lea joins after the step that says what counts; the card shows one total and names, never one person’s figure',
       invited && /circle of two/.test(joinCounts) && /^\d[\d,]* of \d[\d,]* active min$/.test(total) && /^Kai and you · /.test(line) && (cardText.match(/\d+/g) || []).length <= 3,
@@ -697,7 +721,7 @@ async function friendsTogetherScreens(browser, buildSeed) {
       /You sent “Walk later\?” today/.test(noteLine) && waits && /1 note/.test(chip) && /Kai sent “Walk later\?”/.test(received),
       `${noteLine} | ${waits} | ${chip} | ${received}`,
     );
-    await L.page.keyboard.press('Escape');
+    await closeSheet(L);
 
     // Lea turns notes from Kai off in Manage; Kai is told nothing.
     await L.go(`/friends/friend?id=${kai.id}`);
@@ -709,7 +733,7 @@ async function friendsTogetherScreens(browser, buildSeed) {
     srv = await server();
     const pref = Object.entries(srv.friendPrefs || {}).find(([k]) => k === `${lea.id}:${kai.id}`);
     check('together screens: notes from one friend are turned off in Manage, on the server, silently', !!pref && pref[1].notes === false, JSON.stringify(pref || null).slice(0, 120));
-    await L.page.keyboard.press('Escape');
+    await closeSheet(L);
 
     // Kai shows a saved meal from Saved meals; Lea saves it to her meals from the row, with one Undo.
     await K.go('/food/meals');

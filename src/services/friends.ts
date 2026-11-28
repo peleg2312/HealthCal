@@ -1006,9 +1006,20 @@ export async function publishSignals(options: { force?: boolean } = {}): Promise
     if (isMissingFunction(error)) togetherNotYet();
     return;
   }
-  if (data === 'ok') lastSignals = { userId: session.userId, signature };
+  if (data === 'ok') {
+    lastSignals = { userId: session.userId, signature };
+    // The overview's circle totals and buddy weeks were read before these figures reached the server (a join or
+    // a start reloads it first, to learn what is wanted; a sync sends after the overview it already holds), so
+    // they would leave this phone's own part out until some later reload: read them again now.
+    if (showsMyFigures(useFriends.getState().overview)) await refreshFriends();
+  }
   // not_needed or no_card: the overview is out of date; the next reload says what is wanted.
   else lastSignals = null;
+}
+
+/** Whether the overview shows a figure that counts this phone's signals: a circle's total or a buddy pair's week. */
+function showsMyFigures(o: FriendsOverview | null | undefined): boolean {
+  return (o?.together?.length ?? 0) > 0 || (o?.buddies ?? []).some((b) => b.status === 'together');
 }
 
 let started = false;

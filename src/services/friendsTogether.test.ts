@@ -171,10 +171,35 @@ describe('sending figures', () => {
     server.answers.social_signals_publish = ['ok'];
     await api.publishSignals({ force: true });
     await api.publishSignals();
-    expect(server.calls.map((c) => c.fn)).toEqual(['social_signals_publish']);
+    // Sent once; the overview is read again after it, since its circle total counts these figures.
+    expect(server.calls.map((c) => c.fn)).toEqual(['social_signals_publish', 'friends_overview']);
     const sent = server.calls[0].args.p_signals as Record<string, unknown>;
     expect(Object.keys(sent).sort()).toEqual(['last_minutes', 'minutes', 'today']);
     expect(sent.today).toBe(today());
+  });
+
+  it('a circle joined shows a total that counts this phone, read after its figures were sent', async () => {
+    useStore.setState({ ownerId: 'user-a' });
+    const joinedTotal = (total: number) => {
+      const o = overview() as ReturnType<typeof overview> & { together: Record<string, unknown>[] };
+      return { ...o, together: [{ ...o.together[0], total }] };
+    };
+    // The server's total before this phone sent (Maya's 270 only), then after (270 + this phone's 270).
+    server.answers.together_respond = ['joined'];
+    server.answers.friends_overview = [joinedTotal(270), joinedTotal(540)];
+    server.answers.social_signals_publish = ['ok'];
+    const r = await api.respondToTogether('c1', true);
+    expect(r).toEqual({ ok: true, value: 'joined' });
+    expect(server.calls.map((c) => c.fn)).toEqual(['together_respond', 'friends_overview', 'social_signals_publish', 'friends_overview']);
+    expect(useFriends.getState().overview!.together![0].total).toBe(540);
+  });
+
+  it('reads nothing again when no circle or buddy shows its figures', async () => {
+    useStore.setState({ ownerId: 'user-a' });
+    useFriends.setState((s) => ({ overview: { ...s.overview!, together: [], buddies: [], signals: { minutes: false, logged: true, today: today() } } }));
+    server.answers.social_signals_publish = ['ok'];
+    await api.publishSignals({ force: true });
+    expect(server.calls.map((c) => c.fn)).toEqual(['social_signals_publish']);
   });
 
   it('sends nothing for someone in no circle and with no buddy', async () => {
